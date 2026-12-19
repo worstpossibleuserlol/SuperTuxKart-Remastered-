@@ -65,6 +65,24 @@ fi
 """
 
 
+SDL_ANDROID_VULKAN_FIXTURE = """#ifdef __aarch64__
+#include "SDL_system.h"
+#include "adrenotools/driver.h"
+#endif
+
+const char* get_custom_vulkan_driver(void);
+
+void* LoadVulkanDrivers(const char *path)
+{
+#ifdef __aarch64__
+    return adrenotools_open_libvulkan(path);
+#endif
+    return SDL_LoadObject(path);
+}
+"""
+
+
+
 class PrepareAndroidTests(unittest.TestCase):
     def test_android_mk_removes_missing_adreno_libraries(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -76,7 +94,11 @@ class PrepareAndroidTests(unittest.TestCase):
             self.assertNotIn("liblinkernsbypass", result)
             self.assertIn("LOCAL_MODULE := ifaddrs", result)
             self.assertIn("LOCAL_STATIC_LIBRARIES := cpufeatures", result)
-            self.assertIn("LOCAL_CFLAGS       := -I../lib/sdl2/include/ -DGL_GLEXT_PROTOTYPES\n", result)
+            self.assertIn(
+                "LOCAL_CFLAGS       := -I../lib/sdl2/include/ "
+                "-DGL_GLEXT_PROTOTYPES -DSTK_DISABLE_ADRENOTOOLS\n",
+                result,
+            )
 
     def test_make_deps_skips_unavailable_adreno_and_freedreno_build(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -88,6 +110,17 @@ class PrepareAndroidTests(unittest.TestCase):
             self.assertNotIn('"$DIRNAME/../lib/mesa/"', result)
             self.assertIn("build_deps() {", result)
             self.assertIn("build_deps aarch64", result)
+
+    def test_sdl_android_vulkan_disables_custom_driver_hook(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "SDL_androidvulkan.c"
+            path.write_text(SDL_ANDROID_VULKAN_FIXTURE, encoding="utf-8")
+            MODULE.patch_sdl_android_vulkan(path)
+            result = path.read_text(encoding="utf-8")
+            guard = "#if defined(__aarch64__) && !defined(STK_DISABLE_ADRENOTOOLS)"
+            self.assertEqual(result.count(guard), 2)
+            self.assertIn('#include "adrenotools/driver.h"', result)
+            self.assertNotIn("#ifdef __aarch64__", result)
 
     def test_launcher_icon_variants_are_configured(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
