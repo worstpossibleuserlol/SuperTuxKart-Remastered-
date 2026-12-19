@@ -2,8 +2,8 @@
 set -Eeuo pipefail
 
 # Builds the official SuperTuxKart 1.5 Android source as a separate
-# "SuperTuxKart Remastered" package. This is the baseline build pipeline;
-# it does not yet apply the planned graphics overhaul.
+# "SuperTuxKart Remastered" package. It applies memory-scaled renderer defaults;
+# original PBR vehicle/track asset upgrades remain separate follow-up work.
 
 readonly UPSTREAM_TAG="${STK_UPSTREAM_TAG:-1.5}"
 readonly UPSTREAM_COMMIT="1fb491f507216c5d181ccd85f29ff08eca003827"
@@ -176,6 +176,6 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     echo "- APK: $(basename "$output_apk")"
     echo "- SHA-256: $(cut -d ' ' -f 1 "$ARTIFACT_DIR/$(basename "$output_apk").sha256")"
     echo
-    echo "> This is the first reproducible Android baseline. The planned graphics and content overhaul has not been applied yet."
+    echo "> This build includes memory-scaled PBR/lighting/reflection defaults. The full original vehicle, track and scenery asset overhaul is not yet complete."
   } >> "$GITHUB_STEP_SUMMARY"
 fi
