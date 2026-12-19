@@ -84,29 +84,55 @@ def patch_sdl_android_vulkan(path: Path) -> None:
 
 
 def patch_graphical_restrictions(path: Path) -> None:
-    """Allow float color buffers only when the runtime GL extension check succeeds.
+    """Allow float buffers only where CentralVideoSettings detects GL support.
 
-    CentralVideoSettings checks GL_EXT_color_buffer_float before enabling this
-    capability and the renderer falls back to RGBA8 otherwise. The upstream
-    Android-wide XML rule was therefore unnecessarily disabling supported GPUs.
+    The renderer checks GL_EXT_color_buffer_float at runtime and falls back to
+    RGBA8 when unavailable. Remove only the Android block on this capability;
+    preserve any other restrictions sharing the same XML card.
     """
     text = path.read_text(encoding="utf-8")
-    pattern = re.compile(
-        r'(?m)^[ \t]*<card[ \t]+os="android"[ \t]+'
-        r'disable="ColorBufferFloat"[ \t]*/>[ \t]*(?:\r?\n|$)'
+    card_pattern = re.compile(
+        r'(?m)^(?P<indent>[ \t]*)<card(?P<attrs>[^>\r\n]*)(?P<close>/>)'
+        r'(?P<tail>[ \t]*(?:\r?\n|$))'
     )
-    text, count = pattern.subn("", text)
-    if count != 1:
+    removed = 0
+
+    def update_card(match: re.Match[str]) -> str:
+        nonlocal removed
+        attrs = match.group("attrs")
+        os_match = re.search(r'\bos="([^"]*)"', attrs)
+        disable_match = re.search(r'\bdisable="([^"]*)"', attrs)
+        if not os_match or os_match.group(1) != "android" or not disable_match:
+            return match.group(0)
+
+        disabled = disable_match.group(1).split()
+        if "ColorBufferFloat" not in disabled:
+            return match.group(0)
+
+        removed += 1
+        remaining = [item for item in disabled if item != "ColorBufferFloat"]
+        if not remaining:
+            return ""
+
+        start, end = disable_match.span(1)
+        new_attrs = attrs[:start] + " ".join(remaining) + attrs[end:]
+        return (
+            match.group("indent") + "<card" + new_attrs
+            + match.group("close") + match.group("tail")
+        )
+
+    text = card_pattern.sub(update_card, text)
+    if removed < 1:
         raise RuntimeError(
-            "Expected exactly one Android ColorBufferFloat restriction; refusing an unsafe edit"
+            "Could not find an Android ColorBufferFloat restriction; refusing an unsafe edit"
         )
     if re.search(
-        r'<card\b[^>]*\bos="android"[^>]*\bdisable="[^"]*\bColorBufferFloat\b',
+        r'(?m)^[ \t]*<card(?=[^>\r\n]*\bos="android")'
+        r'(?=[^>\r\n]*\bdisable="[^"]*\bColorBufferFloat\b)[^>\r\n]*/>',
         text,
     ):
         raise RuntimeError("An Android ColorBufferFloat restriction remains after editing")
     path.write_text(text, encoding="utf-8")
-
 def patch_make_deps(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     text = replace_region_once(
