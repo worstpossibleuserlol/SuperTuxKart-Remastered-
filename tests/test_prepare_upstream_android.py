@@ -267,5 +267,29 @@ class PrepareAndroidTests(unittest.TestCase):
             self.assertEqual((android / "icon-remastered.png").read_bytes(), icon.read_bytes())
 
 
+
+    def test_long_audio_decode_is_bounded_and_original_is_preserved(self) -> None:
+        fixture = '''convert_sound()
+{
+    FILE="$1"
+    oggdec "$FILE" -o tmp.wav
+    if [ -s tmp.wav ]; then
+        oggenc tmp.wav -o tmp.ogg
+    fi
+}
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "generate_assets.sh"
+            path.write_text(fixture, encoding="utf-8")
+            MODULE.patch_asset_audio_conversion(path)
+            result = path.read_text(encoding="utf-8")
+
+        self.assertIn('timeout 45s oggdec "$FILE" -o tmp.wav', result)
+        self.assertIn('Keeping original OGG (decode timed out or failed): $FILE', result)
+        self.assertIn('rm -f tmp.wav tmp.ogg', result)
+        self.assertIn('return 0', result)
+        self.assertIn('oggenc tmp.wav -o tmp.ogg', result)
+
+
 if __name__ == "__main__":
     unittest.main()
