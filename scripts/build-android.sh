@@ -72,9 +72,9 @@ echo "$DEPS_SHA256  $DOWNLOAD_DIR/dependencies-android-src.tar.xz" | sha256sum -
 mkdir -p "$STK_ROOT/lib"
 tar -xJf "$DOWNLOAD_DIR/dependencies-android-src.tar.xz" -C "$STK_ROOT/lib"
 
-log "Disabling optional SDL Adreno custom-driver injection"
-python3 "$REPO_ROOT/scripts/prepare-upstream-android.py" --patch-sdl-vulkan \
-  "$STK_ROOT/lib/sdl2/src/video/android/SDL_androidvulkan.c"
+log "Ensuring pinned SDL source exists and disabling optional Adreno custom-driver injection"
+python3 "$REPO_ROOT/scripts/prepare-upstream-android.py" --ensure-and-patch-sdl-vulkan \
+  "$STK_ROOT/lib"
 
 log "Setting a unique app label and package ID"
 MAKE_SCRIPT="$ANDROID_DIR/make.sh"
