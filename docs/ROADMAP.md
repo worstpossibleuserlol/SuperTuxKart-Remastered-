@@ -81,3 +81,22 @@ This roadmap separates work that is planned from work that has been implemented 
 - Make expensive shadows, reflections and weather effects scalable.
 - Preserve stable gameplay and control responsiveness before adding visual effects.
 - Never label an FPS target as achieved without a recorded device test.
+
+
+## Gameplay and quality-of-life expansion
+
+These are planned additions alongside the visual overhaul. They are designed to improve replay value and mobile usability without changing the core kart-racing feel.
+
+- [ ] **Time-trial ghosts:** save personal-best laps, show a translucent replay ghost and compare split times.
+- [ ] **Replay and photo mode:** review completed races with camera presets, a free camera and clean screenshot framing.
+- [ ] **Custom race events:** configure laps, AI count/difficulty, grid size, track direction where supported, time of day and weather.
+- [ ] **Touch HUD editor:** move, resize and adjust opacity for touch controls; tune steering sensitivity and HUD scale.
+- [ ] **Controller support:** support remapping for supported external gamepads and remember per-device layouts.
+- [ ] **Graphics presets:** provide performance, balanced and quality profiles with manual overrides for shadows, reflections, weather and render scale.
+- [ ] **Performance overlay:** expose optional frame-time, memory and graphics-preset information for development and troubleshooting.
+
+All items above are **planned**. Each must receive implementation tests and Android device validation before being marked complete.
+
+## Visual quality direction
+
+The reference is premium racing-game presentation: detailed vehicle materials, convincing road surfaces, layered scenery, controlled sunlight, soft shadows, reflective wet roads and atmospheric weather. The practical Android implementation should use supported GLES/mobile techniques, LOD, mipmaps, streaming and quality tiers. Do not assume ray tracing, PC-only upscalers or desktop renderer features are available on the target Mali GPU.
