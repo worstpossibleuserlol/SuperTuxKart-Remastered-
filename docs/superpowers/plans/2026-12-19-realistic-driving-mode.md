@@ -124,6 +124,8 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 ### Task 2: Race-scoped driving mode and condition selector
 
 **Files:**
+- Create: `patches/realistic-driving-mode/include/realistic_mode.hpp`
+- Create: `tests/realistic_mode_config_test.cpp`
 - Modify upstream: `src/config/user_config.hpp`
 - Modify upstream: `src/race/race_manager.hpp`, `src/race/race_manager.cpp`
 - Modify upstream: `src/states_screens/race_setup_screen.cpp`
@@ -137,8 +139,9 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - RaceManager exposes read-only accessors for the driving mode and condition captured when a local race starts; changing the menu preference during an active race must not mutate that race.
 - Race setup shows both selectors and saves the user's next-race preference. Arcade remains selected for old/unset config.
 
-- [ ] **Step 1: Add config/default tests** for missing keys, invalid enum values and default Arcade/Normal values.
-- [ ] **Step 2: Implement config parameters and RaceManager snapshotting** without modifying the existing game-mode enum.
+- [ ] **Step 1: Write and run the standalone C++ contract test** for Arcade/Realistic values, Normal/Wet/Rainy values, invalid stored integers and network/unsupported-mode fallback. Confirm it fails before the helper header exists.
+- [ ] **Step 2: Implement the dependency-free mode/condition helper** and rerun the C++ contract test; expected output: `Realistic mode config contract: PASS`.
+- [ ] **Step 8: Implement config parameters and RaceManager snapshotting** without modifying the existing game-mode enum.
 - [ ] **Step 3: Add compact race setup selectors** using the existing GUI widget patterns, with localized labels and stable widget IDs `drivingmode` and `trackcondition`; verify both selectors fit phone aspect ratios.
 - [ ] **Step 4: Filter the local track picker** so Realistic mode shows exactly the eight curated track IDs while Arcade still shows the entire original list.
 - [ ] **Step 5: Wire selection callbacks** so choices persist and are copied into the next local race; keep unsupported network modes forced to Arcade/Normal.
