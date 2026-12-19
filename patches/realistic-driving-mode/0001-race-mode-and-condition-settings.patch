@@ -23,13 +23,13 @@ index 0000000..0000001 100644
 +#include "race/realistic_mode.hpp"
  #include "utils/vec3.hpp"
  #include "utils/types.hpp"
-@@ -306,1 +307,5 @@ private:
+@@ -307,1 +307,5 @@ private:
      MinorRaceModeType                m_minor_mode;
 +    /** Driving mode and condition captured for the active local race. */
 +    RealisticMode::DrivingMode       m_race_driving_mode;
 +    RealisticMode::TrackCondition    m_race_track_condition;
 +
-@@ -543,1 +547,11 @@ public:
+@@ -560,1 +560,11 @@ public:
      MinorRaceModeType getMinorMode() const { return m_minor_mode; }
 +    // ----------------------------------------------------------------------------------------
 +    /** Returns the driving mode captured when the current race was started. */
@@ -45,7 +45,7 @@ diff --git a/src/race/race_manager.cpp b/src/race/race_manager.cpp
 index 0000000..0000001 100644
 --- a/src/race/race_manager.cpp
 +++ b/src/race/race_manager.cpp
-@@ -128,1 +128,3 @@ RaceManager::RaceManager()
+@@ -129,1 +129,3 @@ RaceManager::RaceManager()
      m_minor_mode         = MINOR_MODE_NORMAL_RACE;
 +    m_race_driving_mode = RealisticMode::DrivingMode::ARCADE;
 +    m_race_track_condition = RealisticMode::TrackCondition::NORMAL;
@@ -129,10 +129,10 @@ diff --git a/data/gui/screens/race_setup.stkgui b/data/gui/screens/race_setup.st
 index 0000000..0000001 100644
 --- a/data/gui/screens/race_setup.stkgui
 +++ b/data/gui/screens/race_setup.stkgui
-@@ -8,1 +8,1 @@
+@@ -9,1 +9,1 @@
 -        <box width="100%" proportion="5" padding="10" layout="vertical-row">
 +        <box width="100%" proportion="4" padding="10" layout="vertical-row">
-@@ -16,4 +16,14 @@
+@@ -22,4 +22,14 @@
          </box>
 -        <spacer height="2%" width="25"/>
 +        <box width="100%" proportion="2" padding="6" layout="vertical-row">
@@ -148,6 +148,6 @@ index 0000000..0000001 100644
 +        <spacer height="1%" width="25"/>
  
          <tiny-header width="100%" text="Select a game mode" align="center" text_align="left" />
-@@ -21,1 +31,1 @@
+@@ -27,1 +37,1 @@
 -        <box width="100%" proportion="8" padding="10" layout="vertical-row">
 +        <box width="100%" proportion="7" padding="10" layout="vertical-row">
