@@ -38,6 +38,7 @@ This repository is the project integration and build layer. It fetches pinned up
 | Content | original additional karts and other properly licensed additions |
 | Performance | LOD, sensible texture sizes, scene-based asset streaming, dynamic resolution and device profiling |
 | Gameplay | time-trial ghosts, custom race events, replay/photo mode and better mobile controls |
+| Driving simulation | selectable Arcade/Realistic handling, 42 kart profiles, 8 tracks and Normal/Wet/Rainy conditions |
 
 The visual target is a sleek, high-detail racing presentation inspired by premium racing games: convincing vehicle paint and glass, detailed road materials, rich scenery, natural sunlight, soft shadows, reflective wet surfaces and atmospheric weather. The kart-racing identity and original character designs stay recognizable. This is a visual direction, not a promise of console-level photorealism: the Android renderer must remain compatible with the Mali GPU, and desktop-only features such as NVIDIA DLSS are not assumed to be available.
 
@@ -104,7 +105,7 @@ The project will not claim a feature is finished until it is implemented and tes
 
 ## branch strategy
 
-The repository keeps 7 foundation branches and adds **18 focused feature branches**. The new branches cover rendering, weather, karts, characters, track scenery, gameplay tools, mobile controls and performance. Each feature branch contains its own brief with scope and acceptance criteria.
+The repository keeps 7 foundation branches and adds **19 focused feature branches**. The workstreams cover rendering, weather, karts, characters, track scenery, gameplay tools, mobile controls, performance and realistic driving physics. Each feature branch contains its own brief with scope and acceptance criteria.
 
 - `main` — stable project integration and documented build state.
 - `develop` — shared integration branch for completed feature work.
@@ -114,7 +115,7 @@ The repository keeps 7 foundation branches and adds **18 focused feature branche
 - `qa/device-profiling` — device testing, performance and regression work.
 - `docs/project-documentation` — project documentation and repository maintenance.
 
-See [all 25 branch responsibilities](docs/BRANCH_STRATEGY.md), the [feature catalog](docs/FEATURE_CATALOG.md), and the [feature brief index](docs/features/README.md).
+See [all 26 branch responsibilities](docs/BRANCH_STRATEGY.md), the [feature catalog](docs/FEATURE_CATALOG.md), and the [feature brief index](docs/features/README.md).
 
 ## important links
 
