@@ -1,0 +1,89 @@
+name: Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - "build/**"
+      - "graphics/**"
+      - "content/**"
+      - "qa/**"
+    paths:
+      - ".github/workflows/android-apk.yml"
+      - "scripts/**"
+      - "patches/**"
+      - "assets/**"
+      - "android/**"
+  pull_request:
+    branches:
+      - main
+      - develop
+    paths:
+      - ".github/workflows/android-apk.yml"
+      - "scripts/**"
+      - "patches/**"
+      - "assets/**"
+      - "android/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-arm64:
+    name: Build optimized Android ARM64 APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+
+    steps:
+      - name: Check out project build configuration
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK tools
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK, NDK and Linux dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            autoconf automake bison flex make \
+            python3 python3-pip python3-venv \
+            imagemagick cmake meson vorbis-tools pngquant advancecomp \
+            libjpeg-progs optipng xz-utils yasm unzip curl git
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;28.1.13356709"
+          python3 -m venv "$RUNNER_TEMP/stk-python"
+          "$RUNNER_TEMP/stk-python/bin/pip" install --upgrade pip packaging mako
+          echo "$RUNNER_TEMP/stk-python/bin" >> "$GITHUB_PATH"
+
+      - name: Build APK
+        env:
+          STK_UPSTREAM_TAG: "1.5"
+          TEXTURE_SIZE: "1024"
+        run: bash scripts/build-android.sh
+
+      - name: Upload Android APK and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: SuperTuxKart-Remastered-Android-APK
+          path: |
+            dist/SuperTuxKart_Remastered-arm64-v8a.apk
+            dist/SuperTuxKart_Remastered-arm64-v8a.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
