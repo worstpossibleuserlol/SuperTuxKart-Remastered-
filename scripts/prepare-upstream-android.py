@@ -239,24 +239,29 @@ def prepare(upstream_root: Path, icon_source: Path) -> None:
     patch_graphical_restrictions(upstream_root / "data" / "graphical_restrictions.xml")
     patch_android_visual_defaults(upstream_root / "src" / "main_android.cpp")
 
-    sdl_vulkan = (
-        upstream_root / "lib" / "sdl2" / "src" / "video" / "android"
-        / "SDL_androidvulkan.c"
-    )
-    if not sdl_vulkan.is_file():
-        raise RuntimeError(f"Pinned SDL Android Vulkan source not found: {sdl_vulkan}")
-    patch_sdl_android_vulkan(sdl_vulkan)
     install_launcher_icon(android_dir, icon_source)
 
 
 def main() -> int:
+    if len(sys.argv) == 3 and sys.argv[1] == "--patch-sdl-vulkan":
+        sdl_vulkan = Path(sys.argv[2]).resolve()
+        if not sdl_vulkan.is_file():
+            raise RuntimeError(f"Bundled SDL Android Vulkan source not found: {sdl_vulkan}")
+        patch_sdl_android_vulkan(sdl_vulkan)
+        print("Patched bundled SDL: optional Adreno custom-driver injection disabled.")
+        return 0
+
     if len(sys.argv) != 3:
-        print(f"Usage: {Path(sys.argv[0]).name} <upstream-root> <launcher-icon.png>", file=sys.stderr)
+        print(
+            f"Usage: {Path(sys.argv[0]).name} <upstream-root> <launcher-icon.png> "
+            "OR --patch-sdl-vulkan <SDL_androidvulkan.c>",
+            file=sys.stderr,
+        )
         return 2
     upstream_root = Path(sys.argv[1]).resolve()
     icon_source = Path(sys.argv[2]).resolve()
     prepare(upstream_root, icon_source)
-    print("Prepared Android build: Remastered icon installed; unavailable optional Adreno/Freedreno path disabled.")
+    print("Prepared Android build: Remastered icon installed; mobile graphics defaults configured.")
     return 0
 
 
