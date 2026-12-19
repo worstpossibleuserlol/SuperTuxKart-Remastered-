@@ -79,7 +79,7 @@ diff --git a/src/states_screens/race_setup_screen.cpp b/src/states_screens/race_
 index 0000000..0000001 100644
 --- a/src/states_screens/race_setup_screen.cpp
 +++ b/src/states_screens/race_setup_screen.cpp
-@@ -78,7 +78,24 @@ void RaceSetupScreen::init()
+@@ -77,7 +77,24 @@ void RaceSetupScreen::init()
      {
          w->setSelection( UserConfigParams::m_difficulty, PLAYER_ID_GAME_MASTER );
      }
