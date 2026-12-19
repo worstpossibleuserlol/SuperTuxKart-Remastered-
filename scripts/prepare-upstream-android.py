@@ -143,20 +143,7 @@ def patch_android_visual_defaults(path: Path) -> None:
     texture and post-processing settings.
     """
     text = path.read_text(encoding="utf-8")
-    old = (
-        "    // Set smaller texture size to avoid high RAM usage\n"
-        "    UserConfigParams::m_max_texture_size = 256;\n"
-        "    UserConfigParams::m_high_definition_textures = false;\n"
-        "    \n"
-        "    // Enable advanced lighting only for android >= 8\n"
-        "#ifdef ANDROID\n"
-        "    UserConfigParams::m_dynamic_lights = (SDL_GetAndroidSDKVersion() >= 26);\n"
-        "#endif\n"
-        "\n"
-        "    // Disable light scattering for better performance\n"
-        "    UserConfigParams::m_light_scatter = false;\n"
-    )
-    new = (
+    replacement = (
         "    // Choose visual defaults from physical RAM; saved user settings win later.\n"
         "#ifdef ANDROID\n"
         "    const int system_ram_mb = SDL_GetSystemRAM();\n"
@@ -179,16 +166,18 @@ def patch_android_visual_defaults(path: Path) -> None:
         "\n"
         "    // Disable light scattering for better performance\n"
         "    UserConfigParams::m_light_scatter = false;\n"
+        "\n"
     )
-    if text.count(old) != 1:
-        raise RuntimeError(
-            "Unexpected Android mobile visual defaults; refusing an unsafe edit"
-        )
-    text = text.replace(old, new, 1)
+    text = replace_region_once(
+        text,
+        "    // Set smaller texture size to avoid high RAM usage",
+        "    // Enable multitouch race GUI",
+        replacement,
+        "Android mobile visual defaults",
+    )
     if "SDL_GetSystemRAM()" not in text or "m_shadows_resolution = 1024;" not in text:
         raise RuntimeError("Android high-memory visual defaults were not installed")
     path.write_text(text, encoding="utf-8")
-
 
 def patch_make_deps(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
