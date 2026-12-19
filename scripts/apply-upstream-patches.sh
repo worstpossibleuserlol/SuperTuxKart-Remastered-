@@ -52,6 +52,16 @@ else
   log "No patch series is present yet; retaining the upstream baseline"
 fi
 
+# Install the dependency-free mode/condition helper used by contract tests
+# and the pinned upstream source patch set.
+helper_source="$OVERLAY_ROOT/patches/realistic-driving-mode/include/realistic_mode.hpp"
+if [[ -f "$helper_source" ]]; then
+  helper_target="$UPSTREAM_ROOT/src/race/realistic_mode.hpp"
+  [[ ! -e "$helper_target" ]] || fail "Refusing to overwrite upstream helper header: $helper_target"
+  install -D -m 0644 "$helper_source" "$helper_target"
+  log "Installed Realistic mode contract header"
+fi
+
 # Copy only project-owned XML manifests into upstream game data. Do not replace
 # an existing upstream asset file silently.
 realistic_source="$OVERLAY_ROOT/assets/realistic"
