@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Prepare pinned SuperTuxKart Android sources for the Remastered ARM64 build.
 
-The upstream Android make scripts contain an optional Qualcomm Adreno custom
-Vulkan-driver build. That code expects libadrenotools and Mesa directories that
-are not included in the pinned 1.5 source tree. This project targets Android's
-installed GPU driver (including Mali), so the unavailable optional driver path
-is removed from the generated build checkout.
+This Mali-first ARM64 build uses Android's system Vulkan driver. The optional
+SDL custom-driver injection path is disabled explicitly, and its Adreno/
+Freedreno build dependencies are removed from the upstream make script. SDL
+continues to load the device's normal libvulkan.so.
 
-The same step installs the project-owned launcher artwork into all Android
-build variants (release, beta and debug), including the adaptive foreground.
+The preparation step also installs the project-owned launcher artwork into all
+Android build variants (release, beta and debug), including adaptive icons.
 """
 from __future__ import annotations
 
@@ -47,7 +46,10 @@ def patch_android_mk(path: Path) -> None:
         "LOCAL_CFLAGS       := -I../lib/sdl2/include/ -DGL_GLEXT_PROTOTYPES  \\\n"
         "                      -I../lib/libadrenotools/include\n"
     )
-    cflags_new = "LOCAL_CFLAGS       := -I../lib/sdl2/include/ -DGL_GLEXT_PROTOTYPES\n"
+    cflags_new = (
+        "LOCAL_CFLAGS       := -I../lib/sdl2/include/ "
+        "-DGL_GLEXT_PROTOTYPES -DSTK_DISABLE_ADRENOTOOLS\n"
+    )
     if text.count(cflags_old) != 1:
         raise RuntimeError("Unexpected Android.mk SDL include flags; refusing an unsafe edit")
     text = text.replace(cflags_old, cflags_new, 1)
@@ -62,6 +64,22 @@ def patch_android_mk(path: Path) -> None:
     text = text.replace(static_old, "", 1)
     if "libadrenotools" in text or "liblinkernsbypass" in text:
         raise RuntimeError("Android.mk still references unavailable optional Adreno libraries")
+    path.write_text(text, encoding="utf-8")
+
+
+def patch_sdl_android_vulkan(path: Path) -> None:
+    """Compile SDL's normal Android Vulkan loader without vendor injection."""
+    text = path.read_text(encoding="utf-8")
+    arch_guard = "#ifdef __aarch64__"
+    count = text.count(arch_guard)
+    if count != 2:
+        raise RuntimeError(
+            "Unexpected SDL_androidvulkan.c architecture guards; refusing an unsafe edit"
+        )
+    replacement = "#if defined(__aarch64__) && !defined(STK_DISABLE_ADRENOTOOLS)"
+    text = text.replace(arch_guard, replacement)
+    if text.count(replacement) != 2:
+        raise RuntimeError("Failed to disable both SDL custom-driver blocks")
     path.write_text(text, encoding="utf-8")
 
 
@@ -122,6 +140,14 @@ def prepare(upstream_root: Path, icon_source: Path) -> None:
         raise RuntimeError(f"Pinned upstream Android build files not found under {android_dir}")
     patch_android_mk(android_dir / "Android.mk")
     patch_make_deps(android_dir / "make_deps.sh")
+
+    sdl_vulkan = (
+        upstream_root / "lib" / "sdl2" / "src" / "video" / "android"
+        / "SDL_androidvulkan.c"
+    )
+    if not sdl_vulkan.is_file():
+        raise RuntimeError(f"Pinned SDL Android Vulkan source not found: {sdl_vulkan}")
+    patch_sdl_android_vulkan(sdl_vulkan)
     install_launcher_icon(android_dir, icon_source)
 
 
