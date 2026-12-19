@@ -256,14 +256,14 @@ def patch_android_vulkan_driver_probe(path: Path) -> None:
         )
 
     replacement = (
-        "#if defined(__ANDROID__) && defined(__aarch64__)\\n"
-        'extern "C" const char* Android_Custom_Vulkan_Driver_In_Use()\\n'
-        "{\\n"
-        "    // Custom Vulkan driver injection is disabled; SDL uses libvulkan.so.\\n"
-        "    return nullptr;\\n"
-        "}\\n"
-        "#else\\n"
-        + declaration + "\\n"
+        "#if defined(__ANDROID__) && defined(__aarch64__)\n"
+        'extern "C" const char* Android_Custom_Vulkan_Driver_In_Use()\n'
+        "{\n"
+        "    // Custom Vulkan driver injection is disabled; SDL uses libvulkan.so.\n"
+        "    return nullptr;\n"
+        "}\n"
+        "#else\n"
+        + declaration + "\n"
         "#endif"
     )
     text = text.replace(declaration, replacement, 1)
