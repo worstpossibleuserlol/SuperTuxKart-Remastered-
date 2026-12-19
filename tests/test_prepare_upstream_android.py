@@ -1,0 +1,122 @@
+from __future__ import annotations
+
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "prepare-upstream-android.py"
+SPEC = importlib.util.spec_from_file_location("prepare_upstream_android", SCRIPT)
+assert SPEC and SPEC.loader
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+ANDROID_MK_FIXTURE = """# astc-encoder
+LOCAL_MODULE       := libastcenc
+include $(PREBUILT_STATIC_LIBRARY)
+include $(CLEAR_VARS)
+
+# libadrenotools
+ifeq ($(TARGET_ARCH_ABI), arm64-v8a)
+LOCAL_MODULE       := libadrenotools
+LOCAL_SRC_FILES    := deps-$(TARGET_ARCH_ABI)/libadrenotools/libadrenotools.a
+include $(PREBUILT_STATIC_LIBRARY)
+include $(CLEAR_VARS)
+endif
+
+# liblinkernsbypass
+ifeq ($(TARGET_ARCH_ABI), arm64-v8a)
+LOCAL_MODULE       := liblinkernsbypass
+LOCAL_SRC_FILES    := deps-$(TARGET_ARCH_ABI)/libadrenotools/lib/linkernsbypass/liblinkernsbypass.a
+include $(PREBUILT_STATIC_LIBRARY)
+include $(CLEAR_VARS)
+endif
+
+# ifaddrs
+LOCAL_MODULE := ifaddrs
+
+LOCAL_CFLAGS       := -I../lib/sdl2/include/ -DGL_GLEXT_PROTOTYPES  \\
+                      -I../lib/libadrenotools/include
+LOCAL_LDLIBS       := -ldl -lGLESv1_CM -lGLESv2 -lOpenSLES -llog -landroid
+LOCAL_STATIC_LIBRARIES := cpufeatures
+ifeq ($(TARGET_ARCH_ABI), arm64-v8a)
+LOCAL_STATIC_LIBRARIES += libadrenotools liblinkernsbypass
+endif
+include $(BUILD_SHARED_LIBRARY)
+"""
+
+MAKE_DEPS_FIXTURE = """build_deps() {
+    # compile other dependencies before this
+    # libadrenotools (for custom vulkan driver(s))
+    if [ "$ARCH_OPTION" = "arm64-v8a" ]; then
+        if [ ! -f "$DIRNAME/deps-$ARCH_OPTION/libadrenotools.stamp" ]; then
+            git clone "$DIRNAME/../lib/libadrenotools" "$DIRNAME/deps-$ARCH_OPTION/libadrenotools"
+        fi
+        if [ ! -f "$DIRNAME/deps-$ARCH_OPTION/mesa.stamp" ]; then
+            cp -a -f "$DIRNAME/../lib/mesa/"* "$DIRNAME/deps-$ARCH_OPTION/mesa"
+        fi
+    fi
+}
+
+if [ -z "$COMPILE_ARCH" ] || [ "$COMPILE_ARCH" = "all" ]; then
+    build_deps aarch64
+fi
+"""
+
+
+class PrepareAndroidTests(unittest.TestCase):
+    def test_android_mk_removes_missing_adreno_libraries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "Android.mk"
+            path.write_text(ANDROID_MK_FIXTURE, encoding="utf-8")
+            MODULE.patch_android_mk(path)
+            result = path.read_text(encoding="utf-8")
+            self.assertNotIn("libadrenotools", result)
+            self.assertNotIn("liblinkernsbypass", result)
+            self.assertIn("LOCAL_MODULE := ifaddrs", result)
+            self.assertIn("LOCAL_STATIC_LIBRARIES := cpufeatures", result)
+            self.assertIn("LOCAL_CFLAGS       := -I../lib/sdl2/include/ -DGL_GLEXT_PROTOTYPES\n", result)
+
+    def test_make_deps_skips_unavailable_adreno_and_freedreno_build(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "make_deps.sh"
+            path.write_text(MAKE_DEPS_FIXTURE, encoding="utf-8")
+            MODULE.patch_make_deps(path)
+            result = path.read_text(encoding="utf-8")
+            self.assertNotIn("libadrenotools", result)
+            self.assertNotIn('"$DIRNAME/../lib/mesa/"', result)
+            self.assertIn("build_deps() {", result)
+            self.assertIn("build_deps aarch64", result)
+
+    def test_launcher_icon_variants_are_configured(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            android = Path(tmp)
+            icon = android / "source.png"
+            icon.write_bytes(b"not decoded by this configuration-only test")
+            make = android / "make.sh"
+            names = (
+                "APP_ICON_RELEASE", "APP_ICON_BETA", "APP_ICON_DEBUG",
+                "APP_ICON_ADAPTIVE_FG_RELEASE", "APP_ICON_ADAPTIVE_FG_BETA",
+                "APP_ICON_ADAPTIVE_FG_DEBUG",
+                )
+            make.write_text("\n".join(f'export {name}="$DIRNAME/default.png"' for name in names), encoding="utf-8")
+            original_which = MODULE.shutil.which
+            original_run = MODULE.subprocess.run
+            try:
+                MODULE.shutil.which = lambda _: "/usr/bin/convert"
+                MODULE.subprocess.run = lambda command, check: (android / "icon-remastered-adaptive-fg.png").write_bytes(b"test")
+                MODULE.install_launcher_icon(android, icon)
+            finally:
+                MODULE.shutil.which = original_which
+                MODULE.subprocess.run = original_run
+            updated = make.read_text(encoding="utf-8")
+            for name in names[:3]:
+                self.assertIn(f'export {name}="$DIRNAME/icon-remastered.png"', updated)
+            for name in names[3:]:
+                self.assertIn(f'export {name}="$DIRNAME/icon-remastered-adaptive-fg.png"', updated)
+            self.assertEqual((android / "icon-remastered.png").read_bytes(), icon.read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()

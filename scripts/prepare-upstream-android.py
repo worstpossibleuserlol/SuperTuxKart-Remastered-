@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Prepare pinned SuperTuxKart Android sources for the Remastered ARM64 build.
+
+The upstream Android make scripts contain an optional Qualcomm Adreno custom
+Vulkan-driver build. That code expects libadrenotools and Mesa directories that
+are not included in the pinned 1.5 source tree. This project targets Android's
+installed GPU driver (including Mali), so the unavailable optional driver path
+is removed from the generated build checkout.
+
+The same step installs the project-owned launcher artwork into all Android
+build variants (release, beta and debug), including the adaptive foreground.
+"""
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+
+def replace_region_once(text: str, start_marker: str, end_marker: str,
+                        replacement: str, description: str) -> str:
+    start = text.find(start_marker)
+    if start < 0:
+        raise RuntimeError(f"Could not locate start of {description}: {start_marker!r}")
+    end = text.find(end_marker, start)
+    if end < 0:
+        raise RuntimeError(f"Could not locate end of {description}: {end_marker!r}")
+    if text.find(start_marker, start + len(start_marker)) >= 0:
+        raise RuntimeError(f"Found more than one start marker for {description}")
+    return text[:start] + replacement + text[end:]
+
+
+def patch_android_mk(path: Path) -> None:
+    text = path.read_text(encoding="utf-8")
+    text = replace_region_once(
+        text,
+        "# libadrenotools\n",
+        "# ifaddrs\n",
+        "# Optional Qualcomm Adreno custom-driver libraries are not part of the\n"
+        "# pinned source archive; use the Android-provided GPU driver.\n\n",
+        "optional Adreno library declarations",
+    )
+
+    cflags_old = (
+        "LOCAL_CFLAGS       := -I../lib/sdl2/include/ -DGL_GLEXT_PROTOTYPES  \\\n"
+        "                      -I../lib/libadrenotools/include\n"
+    )
+    cflags_new = "LOCAL_CFLAGS       := -I../lib/sdl2/include/ -DGL_GLEXT_PROTOTYPES\n"
+    if text.count(cflags_old) != 1:
+        raise RuntimeError("Unexpected Android.mk SDL include flags; refusing an unsafe edit")
+    text = text.replace(cflags_old, cflags_new, 1)
+
+    static_old = (
+        "ifeq ($(TARGET_ARCH_ABI), arm64-v8a)\n"
+        "LOCAL_STATIC_LIBRARIES += libadrenotools liblinkernsbypass\n"
+        "endif\n"
+    )
+    if text.count(static_old) != 1:
+        raise RuntimeError("Unexpected Android.mk Adreno link block; refusing an unsafe edit")
+    text = text.replace(static_old, "", 1)
+    if "libadrenotools" in text or "liblinkernsbypass" in text:
+        raise RuntimeError("Android.mk still references unavailable optional Adreno libraries")
+    path.write_text(text, encoding="utf-8")
+
+
+def patch_make_deps(path: Path) -> None:
+    text = path.read_text(encoding="utf-8")
+    text = replace_region_once(
+        text,
+        "    # libadrenotools (for custom vulkan driver(s))",
+        "\n}\n\nif [ -z \"$COMPILE_ARCH\" ]",
+        "    # Optional Adreno/Freedreno custom Vulkan-driver build intentionally\n"
+        "    # omitted: the required sources are absent from the pinned 1.5 tree.\n",
+        "optional Adreno and Freedreno dependency build",
+    )
+    if "libadrenotools" in text or '"$DIRNAME/../lib/mesa/"' in text:
+        raise RuntimeError("make_deps.sh still references unavailable custom-driver sources")
+    path.write_text(text, encoding="utf-8")
+
+
+def install_launcher_icon(android_dir: Path, icon_source: Path) -> None:
+    if not icon_source.is_file() or icon_source.stat().st_size == 0:
+        raise RuntimeError(f"Launcher icon asset is missing or empty: {icon_source}")
+
+    icon_target = android_dir / "icon-remastered.png"
+    adaptive_target = android_dir / "icon-remastered-adaptive-fg.png"
+    shutil.copyfile(icon_source, icon_target)
+
+    image_tool = shutil.which("magick") or shutil.which("convert")
+    if image_tool is None:
+        raise RuntimeError("ImageMagick (magick or convert) is required to create the adaptive icon")
+
+    subprocess.run(
+        [image_tool, str(icon_target), "-resize", "660x660", "-background", "white",
+         "-gravity", "center", "-extent", "1024x1024", str(adaptive_target)],
+        check=True,
+    )
+
+    make_script = android_dir / "make.sh"
+    make_text = make_script.read_text(encoding="utf-8")
+    replacements = {
+        "APP_ICON_RELEASE": '$DIRNAME/icon-remastered.png',
+        "APP_ICON_BETA": '$DIRNAME/icon-remastered.png',
+        "APP_ICON_DEBUG": '$DIRNAME/icon-remastered.png',
+        "APP_ICON_ADAPTIVE_FG_RELEASE": '$DIRNAME/icon-remastered-adaptive-fg.png',
+        "APP_ICON_ADAPTIVE_FG_BETA": '$DIRNAME/icon-remastered-adaptive-fg.png',
+        "APP_ICON_ADAPTIVE_FG_DEBUG": '$DIRNAME/icon-remastered-adaptive-fg.png',
+    }
+    for variable, value in replacements.items():
+        pattern = rf"(?m)^export {re.escape(variable)}=.*$"
+        make_text, count = re.subn(pattern, f'export {variable}="{value}"', make_text)
+        if count != 1:
+            raise RuntimeError(f"Expected exactly one {variable} assignment in android/make.sh; got {count}")
+    make_script.write_text(make_text, encoding="utf-8")
+
+
+def prepare(upstream_root: Path, icon_source: Path) -> None:
+    android_dir = upstream_root / "android"
+    if not (android_dir / "Android.mk").is_file() or not (android_dir / "make_deps.sh").is_file():
+        raise RuntimeError(f"Pinned upstream Android build files not found under {android_dir}")
+    patch_android_mk(android_dir / "Android.mk")
+    patch_make_deps(android_dir / "make_deps.sh")
+    install_launcher_icon(android_dir, icon_source)
+
+
+def main() -> int:
+    if len(sys.argv) != 3:
+        print(f"Usage: {Path(sys.argv[0]).name} <upstream-root> <launcher-icon.png>", file=sys.stderr)
+        return 2
+    upstream_root = Path(sys.argv[1]).resolve()
+    icon_source = Path(sys.argv[2]).resolve()
+    prepare(upstream_root, icon_source)
+    print("Prepared Android build: Remastered icon installed; unavailable optional Adreno/Freedreno path disabled.")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as exc:
+        print(f"prepare-upstream-android: ERROR: {exc}", file=sys.stderr)
+        raise SystemExit(1)

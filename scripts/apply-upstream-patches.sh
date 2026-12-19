@@ -98,5 +98,17 @@ if [[ -d "$kart_source" ]]; then
   shopt -u nullglob
 fi
 
+# Patch only the generated upstream checkout. The optional Qualcomm Adreno /
+# Freedreno custom-driver build is not present in the pinned 1.5 source archive;
+# this project uses Android's installed graphics driver on Mali and other GPUs.
+# The same helper installs the approved launcher icon for all Android variants.
+if [[ -f "$UPSTREAM_ROOT/android/make.sh" ]]; then
+  branding_icon="$OVERLAY_ROOT/assets/branding/supertuxkart-remastered-icon.png"
+  [[ -s "$branding_icon" ]] || fail "Missing Remastered launcher icon asset: $branding_icon"
+  [[ -f "$OVERLAY_ROOT/scripts/prepare-upstream-android.py" ]] || fail "Missing Android preparation helper"
+  command -v python3 >/dev/null 2>&1 || fail "python3 is required for Android preparation"
+  python3 "$OVERLAY_ROOT/scripts/prepare-upstream-android.py" "$UPSTREAM_ROOT" "$branding_icon"
+fi
+
 git -C "$UPSTREAM_ROOT" diff --check || fail "Whitespace/conflict-marker check failed after applying overlays"
 log "Overlay complete: $patch_count patch(es) applied to $actual_commit"
