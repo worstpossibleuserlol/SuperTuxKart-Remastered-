@@ -14,7 +14,7 @@ This repository uses a stable integration flow plus focused feature branches. Th
 | `qa/device-profiling` | Device compatibility, profiling, stability and regression testing |
 | `docs/project-documentation` | README, guides, roadmap, feature catalog and repository maintenance |
 
-## 18 focused feature branches
+## 19 focused feature branches
 
 | Branch | Responsibility |
 |---|---|
@@ -36,6 +36,7 @@ This repository uses a stable integration flow plus focused feature branches. Th
 | `gameplay/custom-race-events` | Custom race events |
 | `mobile/touch-controls-and-hud` | Touch controls and HUD |
 | `performance/lod-streaming-dynamic-resolution` | LOD, streaming and dynamic resolution |
+| `physics/realistic-driving-mode` | Optional Bullet-based realistic handling, 42 kart profiles, 8 tracks and Normal/Wet/Rainy conditions |
 
 ## Working rules
 
@@ -59,4 +60,4 @@ A pull request should state:
 
 ## Current status
 
-All branches are workstreams, not proof of implementation. The 18 focused branches are initialized with a feature brief under `docs/features/`; they do not yet contain the corresponding game-engine implementation. The repository's Android workflow downloads the pinned upstream source during CI, while this repository contains the integration/build layer and project documentation.
+All branches are workstreams, not proof of implementation. The 19 focused branches are initialized with a feature brief under `docs/features/`; they do not yet contain the corresponding game-engine implementation. The repository's Android workflow downloads the pinned upstream source during CI, while this repository contains the integration/build layer and project documentation.
