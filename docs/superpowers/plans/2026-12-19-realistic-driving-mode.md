@@ -130,9 +130,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - Modify upstream: `src/config/user_config.hpp`
 - Modify upstream: `src/race/race_manager.hpp`, `src/race/race_manager.cpp`
 - Modify upstream: `src/states_screens/race_setup_screen.cpp`
-- Modify upstream: `src/states_screens/tracks_and_gp_screen.cpp`
 - Modify upstream: `data/gui/screens/race_setup.stkgui`
-- Patch file: `patches/realistic-driving-mode/0001-race-mode-and-condition-settings.patch`
 
 **Interfaces:**
 - Driving mode values: `ARCADE=0`, `REALISTIC=1`; default `ARCADE`.
@@ -142,10 +140,9 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 
 - [ ] **Step 1: Write and run the standalone C++ contract test** for Arcade/Realistic values, Normal/Wet/Rainy values, invalid stored integers and network/unsupported-mode fallback. Confirm it fails before the helper header exists.
 - [ ] **Step 2: Implement the dependency-free mode/condition helper** and rerun the C++ contract test; expected output: `Realistic mode config contract: PASS`.
-- [ ] **Step 8: Implement config parameters and RaceManager snapshotting** without modifying the existing game-mode enum.
-- [ ] **Step 3: Add compact race setup selectors** using the existing GUI widget patterns, with localized labels and stable widget IDs `drivingmode` and `trackcondition`; verify both selectors fit phone aspect ratios.
-- [ ] **Step 4: Add an explicit follow-up hook for the Realistic track filter; do not hard-code provisional IDs.** The actual eight IDs are selected in Task 6 from the audited 1.5 archive, then integrated into `TracksAndGPScreen::buildTrackList()` there. Arcade continues to show the full upstream list.
-- [ ] **Step 5: Wire selection callbacks** so choices persist and are copied into the next local race; keep unsupported network modes forced to Arcade/Normal.
+- [ ] **Step 3: Add persistent config parameters and RaceManager race snapshots** without modifying the existing game-mode enum. At race start, capture the selected settings; allow Realistic only for local normal races and time trials, and force Arcade/Normal for networking or unsupported race modes.
+- [ ] **Step 4: Add compact race setup selectors** using the existing SpinnerWidget pattern, with localized labels and stable widget IDs `drivingmode` and `trackcondition`; verify both selectors fit phone aspect ratios.
+- [ ] **Step 5: Wire selection callbacks** so choices persist and are copied into the next local race; changing preferences after a race starts must not modify the active race.
 - [ ] **Step 6: Verify GUI/config behavior** by building the Android app, opening race setup, changing each selector, backing out/re-entering, starting a race and confirming the selected values are retained.
 - [ ] **Step 7: Commit Task 2** with the race setup and config patch only.
 
