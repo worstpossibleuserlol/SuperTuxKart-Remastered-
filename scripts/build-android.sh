@@ -121,7 +121,12 @@ export PROJECT_CODE="150"
 export KARTS="all"
 export TRACKS="all"
 export ASSETS_PATHS="$ASSET_ROOT"
-export TEXTURE_SIZE="${TEXTURE_SIZE:-1024}"
+# Keep higher-resolution source textures in the package; runtime GPU caps are
+# still tiered in main_android.cpp to protect lower-memory devices.
+export TEXTURE_SIZE="${TEXTURE_SIZE:-2048}"
+export JPEG_QUALITY="${JPEG_QUALITY:-92}"
+export PNG_QUALITY="${PNG_QUALITY:-98}"
+export PNGQUANT_QUALITY="${PNGQUANT_QUALITY:-95}"
 export DECREASE_QUALITY="${DECREASE_QUALITY:-1}"
 
 ./generate_assets.sh
