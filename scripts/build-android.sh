@@ -56,6 +56,15 @@ if [[ ! -d "$ASSET_ROOT/tracks" ]]; then
 fi
 [[ -d "$ASSET_ROOT/karts" && -d "$ASSET_ROOT/tracks" ]] || fail "The extracted assets are missing karts or tracks."
 
+log "Applying the pinned Realistic-mode source overlay"
+bash "$REPO_ROOT/scripts/apply-upstream-patches.sh" "$STK_ROOT" "$REPO_ROOT" "$ASSET_ROOT"
+
+log "Validating Realistic-mode manifests before asset generation"
+python3 "$REPO_ROOT/scripts/validate-realistic-content.py" \
+  --data-dir "$REPO_ROOT/assets/realistic" \
+  --asset-root "$ASSET_ROOT" \
+  --allow-missing
+
 log "Downloading matching Android dependency sources"
 curl --fail --location --retry 3 --retry-delay 2 "$DEPS_URL" -o "$DOWNLOAD_DIR/dependencies-android-src.tar.xz"
 echo "$DEPS_SHA256  $DOWNLOAD_DIR/dependencies-android-src.tar.xz" | sha256sum --check -
