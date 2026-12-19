@@ -41,11 +41,21 @@
 
 The wrapper repository adds/updates:
 
+The exact contents of `patches/realistic-driving-mode/series`, in application order, are:
+
+```text
+0001-race-mode-and-condition-settings.patch
+0002-per-wheel-surface-contact.patch
+0003-condition-weather-integration.patch
+0004-realistic-tire-and-drivetrain.patch
+```
+
+
 - Create: `patches/realistic-driving-mode/series` — deterministic ordered patch list.
 - Create: `patches/realistic-driving-mode/0001-race-mode-and-condition-settings.patch` — upstream config, RaceManager and race setup UI changes.
 - Create: `patches/realistic-driving-mode/0002-per-wheel-surface-contact.patch` — raycast material handoff and per-wheel material state.
-- Create: `patches/realistic-driving-mode/0004-realistic-tire-and-drivetrain.patch` — selectable tire, engine, brake and assist behavior.
 - Create: `patches/realistic-driving-mode/0003-condition-weather-integration.patch` — Normal/Wet/Rainy race state and weather integration.
+- Create: `patches/realistic-driving-mode/0004-realistic-tire-and-drivetrain.patch` — selectable tire, engine, brake and assist behavior.
 - Create: `assets/realistic/kart_profiles.xml` — 42 validated kart profiles.
 - Create: `assets/realistic/track_profiles.xml` — 8 curated track entries and supported condition tags.
 - Create: `assets/realistic/surface_profiles.xml` — material-to-surface classification and grip parameters.
@@ -65,7 +75,10 @@ The upstream patch series changes these pinned source files:
 - `data/gui/screens/race_setup.stkgui`
 - `src/physics/btKartRaycast.hpp` and `src/physics/btKartRaycast.cpp`
 - `src/physics/btKart.hpp` and `src/physics/btKart.cpp`
+- `src/physics/realistic_surface_profile.hpp` and `src/physics/realistic_surface_profile.cpp`
+- `src/physics/realistic_condition_state.hpp` and `src/physics/realistic_condition_state.cpp`
 - `src/karts/kart.hpp` and `src/karts/kart.cpp`
+- `src/karts/realistic_kart_profile.hpp` and `src/karts/realistic_kart_profile.cpp`
 - `src/karts/realistic_kart_profile.hpp` and `src/karts/realistic_kart_profile.cpp`
 - `src/physics/realistic_surface_profile.hpp` and `src/physics/realistic_surface_profile.cpp`
 - `src/physics/realistic_condition_state.hpp` and `src/physics/realistic_condition_state.cpp`
@@ -96,7 +109,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - [ ] **Step 2: Run validator tests and confirm failure** because the validator/data fixtures do not exist.
 - [ ] **Step 3: Implement the XML validator** with Python `xml.etree.ElementTree`, explicit schema checks and stable error output.
 - [ ] **Step 4: Run validator tests** with `python3 -m unittest discover -s tests -p 'test_*.py' -v`; expected: all tests pass.
-- [ ] **Step 5: Implement patch-series application** with revision verification, ordered `git apply --check` preflight, clean failure behavior and no silent partial application.
+- [ ] **Step 5: Implement patch-series application** with revision verification, ordered `git apply --check` preflight and sequential apply (check then apply each patch in series order), clean failure behavior and no silent partial application.
 - [ ] **Step 6: Wire validation into the Android build** before asset processing and compile; update CI branch filters for `physics/**`.
 - [ ] **Step 7: Run shell checks** with `bash -n scripts/apply-upstream-patches.sh scripts/build-android.sh` and `python3 -m unittest discover -s tests -p 'test_*.py' -v`.
 - [ ] **Step 8: Commit Task 1** with only the validator and overlay/build integration files.
@@ -131,6 +144,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - Modify upstream: `src/physics/btKartRaycast.hpp`, `src/physics/btKartRaycast.cpp`
 - Modify upstream: `src/physics/btKart.hpp`, `src/physics/btKart.cpp`
 - Modify upstream: `src/physics/triangle_mesh.hpp` only if a safe bounds-checked lookup helper is needed
+- Create upstream: `src/physics/realistic_surface_profile.hpp` and `src/physics/realistic_surface_profile.cpp`
 - Patch file: `patches/realistic-driving-mode/0002-per-wheel-surface-contact.patch`
 
 **Interfaces:**
@@ -152,6 +166,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 
 **Files:**
 - Modify upstream: `src/graphics/weather.hpp`, `src/graphics/weather.cpp`
+- Create upstream: `src/physics/realistic_condition_state.hpp` and `src/physics/realistic_condition_state.cpp`
 - Create overlay data: `assets/realistic/surface_profiles.xml`
 - Create overlay data: weather/condition parameters in `assets/realistic/track_profiles.xml`
 - Patch file: `patches/realistic-driving-mode/0003-condition-weather-integration.patch`
@@ -177,6 +192,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 **Files:**
 - Modify upstream: `src/physics/btKart.hpp`, `src/physics/btKart.cpp`
 - Modify upstream: `src/karts/kart.hpp`, `src/karts/kart.cpp`
+- Create upstream: `src/karts/realistic_kart_profile.hpp` and `src/karts/realistic_kart_profile.cpp`
 - Create overlay data: `assets/realistic/kart_profiles.xml`
 - Patch file: `patches/realistic-driving-mode/0004-realistic-tire-and-drivetrain.patch`
 
@@ -210,6 +226,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - Modify: `NOTICE.md` for new asset provenance and license records
 
 **Interfaces:**
+- Realistic mode's track picker shows the configured 8 tracks; Arcade retains the upstream full track list.
 - The kart manifest has exactly 42 unique playable IDs, each resolving to a source kart asset and one valid physics profile.
 - The track manifest has exactly 8 unique track IDs, each resolving to an existing track and defining Normal/Wet/Rainy condition support.
 - Surface profile IDs resolve to material IDs/names found in the selected track set; unmatched surfaces use neutral fallback.
@@ -221,7 +238,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - [ ] **Step 4: Tune and populate all 42 profiles** with individually valid data and class-based defaults.
 - [ ] **Step 5: Populate each of the 8 track profiles** with Normal/Wet/Rainy settings and surface material mappings.
 - [ ] **Step 6: Expand validator tests** to assert 42 unique karts, 8 unique tracks, 24 track-condition entries and all file/material references.
-- [ ] **Step 7: Run `python3 -m unittest tests.test_validate_realistic_content -v`**; expected: all content and failure-case tests pass.
+- [ ] **Step 7: Run `python3 -m unittest discover -s tests -p 'test_*.py' -v`**; expected: all content and failure-case tests pass.
 - [ ] **Step 8: Commit Task 6** with validated roster, track manifest and attribution files.
 
 ### Task 7: Android build, device validation and release gate
