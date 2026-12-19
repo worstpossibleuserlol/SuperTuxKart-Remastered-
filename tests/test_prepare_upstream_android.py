@@ -189,7 +189,7 @@ class PrepareAndroidTests(unittest.TestCase):
         build_script = SCRIPT.parents[0] / "build-android.sh"
         content = build_script.read_text(encoding="utf-8")
         extract = content.index('tar -xJf "$DOWNLOAD_DIR/dependencies-android-src.tar.xz"')
-        patch = content.index('prepare-upstream-android.py" --patch-sdl-vulkan')
+        patch = content.index('prepare-upstream-android.py" --ensure-and-patch-sdl-vulkan')
         self.assertGreater(patch, extract)
         self.assertIn('SDL_androidvulkan.c"', content[patch:patch + 300])
 
