@@ -1,7 +1,7 @@
 # Realistic Driving Mode — Design
 
 **Date:** 2026-12-19  
-**Status:** Draft for approval  
+**Status:** Approved design; implementation plan ready for review  
 **Project:** SuperTuxKart Remastered  
 **Target:** Android ARM64, with the Infinix Note Edge as the first profiling device
 
@@ -18,7 +18,7 @@ Realistic mode should make a kart feel like a small physical vehicle: tire grip 
 - The release scope is **8 curated tracks** selected from the pinned official 1.5 mobile asset set after a track and license audit. The eight tracks should collectively cover dry racing surfaces, mixed asphalt/grass contact, dirt/gravel, elevation changes, banked corners, bumps/jumps and at least one track with visible water or wet-weather scenery where available.
 - The release scope is **42 playable kart entries**. Existing official karts and properly licensed original additions may be used to reach this total. Do not assume the upstream roster already contains 42; inventory it first and record every included kart ID and asset provenance.
 - Each of the 42 karts must have a valid Realistic-mode vehicle profile: mass/inertia tuning, suspension, engine response, drivetrain/torque distribution, gearing, brake balance, tire grip defaults and supported assists. Profiles may inherit shared class defaults, but each kart must be individually validated and may override the shared values where its dimensions or intended behavior require it.
-- The eight-track set and 42-kart roster must be available in local Realistic races. The mode selector must not make Arcade mode lose existing tracks or karts.
+- The eight-track set and 42-kart roster must be available in local Realistic races. The track picker shows only these eight tracks while Realistic mode is selected; Arcade retains the complete original track and kart lists.
 
 ### Selectable track conditions
 
@@ -141,6 +141,10 @@ Use one representative kart and one test track as a vertical slice. Add the mode
 - All physics behavior remains usable on Android ARM64.
 - Players can choose driver assists rather than being forced into one difficulty.
 
+## Track selection behavior
+
+When Realistic mode is selected, the local track picker exposes the curated eight-track set only. When Arcade mode is selected, the original track picker and complete upstream content list remain unchanged. Kart selection exposes the approved 42-entry Realistic roster; any original additional karts are also available in Arcade only if separately approved and integrated without changing existing entries.
+
 ## Non-goals for the first proof
 
 - Replacing Bullet or rewriting the whole physics engine.
@@ -190,7 +194,7 @@ Use repeatable scenarios on a controlled test track, then run the full approved 
 - Run a representative handling smoke test with each kart on at least one standard test track; run full track-specific combinations on the eight-track set.
 - Test all three condition selectors from race setup, including changing selections between races and confirming the next race receives the new choice.
 
-Use repeatable scenarios on a controlled test track:
+Run these repeatable scenarios on the controlled test track:
 
 1. Normal condition on flat dry asphalt: standing start, acceleration, straight-line braking and coasting.
 2. Constant-radius corner: compare understeer and oversteer as speed and steering input change.
