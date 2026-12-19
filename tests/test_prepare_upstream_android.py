@@ -87,6 +87,7 @@ GRAPHICAL_RESTRICTIONS_FIXTURE = """<?xml version="1.0"?>
   <card                           os="android"                     disable="TextureFormatBGRA8888"/>
   <card                           os="android"                     disable="ColorBufferFloat"/>
   <card                           os="android"                     disable="TextureCompressionS3TC"/>
+  <card os="android" disable="TextureCompressionS3TC ColorBufferFloat"/>
 </graphical-restrictions>
 """
 
@@ -140,6 +141,7 @@ class PrepareAndroidTests(unittest.TestCase):
             self.assertNotIn('disable="ColorBufferFloat"', result)
             self.assertIn('disable="TextureFormatBGRA8888"', result)
             self.assertIn('disable="TextureCompressionS3TC"', result)
+            self.assertEqual(result.count('disable="TextureCompressionS3TC"'), 2)
 
     def test_launcher_icon_variants_are_configured(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
