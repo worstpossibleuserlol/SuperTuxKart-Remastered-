@@ -88,6 +88,8 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -p 'test_*.py' -v
           bash tests/test_apply_upstream_patches.sh
+          c++ -std=c++17 -Wall -Wextra -Werror -I patches/realistic-driving-mode/include tests/realistic_mode_config_test.cpp -o "$RUNNER_TEMP/realistic-mode-config-test"
+          "$RUNNER_TEMP/realistic-mode-config-test"
           bash -n scripts/build-android.sh scripts/apply-upstream-patches.sh
 
       - name: Build APK
