@@ -124,6 +124,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 ### Task 2: Race-scoped driving mode and condition selector
 
 **Files:**
+- Create: `patches/realistic-driving-mode/0001-race-mode-and-condition-settings.patch`
 - Create: `patches/realistic-driving-mode/include/realistic_mode.hpp`
 - Create: `tests/realistic_mode_config_test.cpp`
 - Modify upstream: `src/config/user_config.hpp`
@@ -143,7 +144,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - [ ] **Step 2: Implement the dependency-free mode/condition helper** and rerun the C++ contract test; expected output: `Realistic mode config contract: PASS`.
 - [ ] **Step 8: Implement config parameters and RaceManager snapshotting** without modifying the existing game-mode enum.
 - [ ] **Step 3: Add compact race setup selectors** using the existing GUI widget patterns, with localized labels and stable widget IDs `drivingmode` and `trackcondition`; verify both selectors fit phone aspect ratios.
-- [ ] **Step 4: Filter the local track picker** so Realistic mode shows exactly the eight curated track IDs while Arcade still shows the entire original list.
+- [ ] **Step 4: Add an explicit follow-up hook for the Realistic track filter; do not hard-code provisional IDs.** The actual eight IDs are selected in Task 6 from the audited 1.5 archive, then integrated into `TracksAndGPScreen::buildTrackList()` there. Arcade continues to show the full upstream list.
 - [ ] **Step 5: Wire selection callbacks** so choices persist and are copied into the next local race; keep unsupported network modes forced to Arcade/Normal.
 - [ ] **Step 6: Verify GUI/config behavior** by building the Android app, opening race setup, changing each selector, backing out/re-entering, starting a race and confirming the selected values are retained.
 - [ ] **Step 7: Commit Task 2** with the race setup and config patch only.
