@@ -130,7 +130,8 @@ index 0000000..0000001 100644
 --- a/data/gui/screens/race_setup.stkgui
 +++ b/data/gui/screens/race_setup.stkgui
 @@ -8,1 +8,1 @@
-         <box width="100%" proportion="5" padding="10" layout="vertical-row">
+-        <box width="100%" proportion="5" padding="10" layout="vertical-row">
++        <box width="100%" proportion="4" padding="10" layout="vertical-row">
 @@ -16,2 +16,12 @@
          </box>
 -        <spacer height="2%" width="25"/>
@@ -148,5 +149,5 @@ index 0000000..0000001 100644
  
          <tiny-header width="100%" text="Select a game mode" align="center" text_align="left" />
 @@ -21,1 +31,1 @@
-         <box width="100%" proportion="8" padding="10" layout="vertical-row">
+-        <box width="100%" proportion="8" padding="10" layout="vertical-row">
 +        <box width="100%" proportion="7" padding="10" layout="vertical-row">
