@@ -11,7 +11,6 @@ readonly ASSET_URL="https://github.com/supertuxkart/stk-assets-mobile/releases/d
 readonly ASSET_SHA256="1799c72e40e777a4090b5392ad76678cf9bf1fb2666a752a55e8c312e434ab2b"
 readonly DEPS_URL="https://github.com/supertuxkart/dependencies/releases/download/1.5/dependencies-android-src.tar.xz"
 readonly DEPS_SHA256="961793e4190951c7503c7f5a37efa88ea5346918c48bf8c31c57276d629dde79"
-readonly ADRENOTOOLS_COMMIT="8fae8ce254dfc1344527e05301e43f37dea2df80"
 readonly NDK_VERSION="28.1.13356709"
 readonly ANDROID_TARGET="35"
 
@@ -76,20 +75,6 @@ tar -xJf "$DOWNLOAD_DIR/dependencies-android-src.tar.xz" -C "$STK_ROOT/lib"
 log "Disabling optional SDL Adreno custom-driver injection"
 python3 "$REPO_ROOT/scripts/prepare-upstream-android.py" --patch-sdl-vulkan \
   "$STK_ROOT/lib/sdl2/src/video/android/SDL_androidvulkan.c"
-
-# The upstream 1.5 Android dependency archive omits libadrenotools even though
-# android/make_deps.sh requires it for every ARM64 build. Fetch the exact source
-# revision expected by this build instead of allowing make_deps.sh to continue
-# after a failed local clone.
-if [[ ! -f "$STK_ROOT/lib/libadrenotools/CMakeLists.txt" ]]; then
-  [[ ! -e "$STK_ROOT/lib/libadrenotools" ]] || fail "The extracted libadrenotools path exists but is incomplete."
-  log "Fetching the missing pinned libadrenotools Android dependency"
-  git clone --no-checkout https://github.com/bylaws/libadrenotools.git "$STK_ROOT/lib/libadrenotools"
-  git -C "$STK_ROOT/lib/libadrenotools" checkout --detach "$ADRENOTOOLS_COMMIT"
-  actual_adrenotools_commit="$(git -C "$STK_ROOT/lib/libadrenotools" rev-parse HEAD)"
-  [[ "$actual_adrenotools_commit" == "$ADRENOTOOLS_COMMIT" ]] || fail "libadrenotools resolved to $actual_adrenotools_commit, expected $ADRENOTOOLS_COMMIT."
-  [[ -f "$STK_ROOT/lib/libadrenotools/.gitmodules" ]] || fail "Pinned libadrenotools source is missing its submodule manifest."
-fi
 
 log "Setting a unique app label and package ID"
 MAKE_SCRIPT="$ANDROID_DIR/make.sh"
