@@ -27,7 +27,9 @@ The script pins matching upstream components and verifies the downloaded archive
 | Android NDK | `28.1.13356709` |
 | Android target SDK | `35` |
 
-The full asset archive and dependency bundle are downloaded during the build and are not checked into this repository.
+The full asset archive and dependency bundle are downloaded during the build and are not checked into this repository. The upstream 1.5 dependency archive omits `libadrenotools`, although its ARM64 build script requires it; the project build script fetches the pinned source revision `8fae8ce254dfc1344527e05301e43f37dea2df80` and verifies the checkout before continuing.
+
+The launcher uses the supplied artwork at `assets/branding/supertuxkart-remastered-icon.png`. The build installs it as the beta launcher icon and generates a transparent adaptive-icon foreground so the same branding is used by legacy and adaptive Android launchers.
 
 ## Local build environment
 
@@ -86,6 +88,7 @@ The application ID is different from the upstream package ID so both apps can be
 - **Asset validation fails:** do not mix source and asset versions. The script pins both to 1.5 and checks archive hashes.
 - **Missing build tools:** install Android SDK Build Tools 35.0.0.
 - **APK package ID is wrong:** the script patches the upstream beta app identity before building and then validates the resulting APK.
+- **Launcher icon is unchanged:** confirm the latest build includes `assets/branding/supertuxkart-remastered-icon.png`; the script copies it into the upstream Android icon inputs before `make.sh` generates launcher resources.
 - **Build fails after an upstream change:** inspect the Actions log first; update the pinned tag, commit and archive hashes together only after validating a matching upstream release.
 
 ## Important limitation

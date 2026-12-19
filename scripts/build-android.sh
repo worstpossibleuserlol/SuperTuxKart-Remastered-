@@ -11,6 +11,7 @@ readonly ASSET_URL="https://github.com/supertuxkart/stk-assets-mobile/releases/d
 readonly ASSET_SHA256="1799c72e40e777a4090b5392ad76678cf9bf1fb2666a752a55e8c312e434ab2b"
 readonly DEPS_URL="https://github.com/supertuxkart/dependencies/releases/download/1.5/dependencies-android-src.tar.xz"
 readonly DEPS_SHA256="961793e4190951c7503c7f5a37efa88ea5346918c48bf8c31c57276d629dde79"
+readonly ADRENOTOOLS_COMMIT="8fae8ce254dfc1344527e05301e43f37dea2df80"
 readonly NDK_VERSION="28.1.13356709"
 readonly ANDROID_TARGET="35"
 
@@ -21,6 +22,7 @@ readonly STK_ROOT="$BUILD_ROOT/stk-code"
 readonly ANDROID_DIR="$STK_ROOT/android"
 readonly DOWNLOAD_DIR="$BUILD_ROOT/downloads"
 readonly ARTIFACT_DIR="${GITHUB_WORKSPACE:-$REPO_ROOT}/dist"
+readonly ICON_SOURCE="$REPO_ROOT/assets/branding/supertuxkart-remastered-icon.png"
 
 log() { printf '\n[stk-remastered] %s\n' "$*"; }
 fail() { printf '\n[stk-remastered] ERROR: %s\n' "$*" >&2; exit 1; }
@@ -71,6 +73,20 @@ echo "$DEPS_SHA256  $DOWNLOAD_DIR/dependencies-android-src.tar.xz" | sha256sum -
 mkdir -p "$STK_ROOT/lib"
 tar -xJf "$DOWNLOAD_DIR/dependencies-android-src.tar.xz" -C "$STK_ROOT/lib"
 
+# The upstream 1.5 Android dependency archive omits libadrenotools even though
+# android/make_deps.sh requires it for every ARM64 build. Fetch the exact source
+# revision expected by this build instead of allowing make_deps.sh to continue
+# after a failed local clone.
+if [[ ! -f "$STK_ROOT/lib/libadrenotools/CMakeLists.txt" ]]; then
+  [[ ! -e "$STK_ROOT/lib/libadrenotools" ]] || fail "The extracted libadrenotools path exists but is incomplete."
+  log "Fetching the missing pinned libadrenotools Android dependency"
+  git clone --no-checkout https://github.com/bylaws/libadrenotools.git "$STK_ROOT/lib/libadrenotools"
+  git -C "$STK_ROOT/lib/libadrenotools" checkout --detach "$ADRENOTOOLS_COMMIT"
+  actual_adrenotools_commit="$(git -C "$STK_ROOT/lib/libadrenotools" rev-parse HEAD)"
+  [[ "$actual_adrenotools_commit" == "$ADRENOTOOLS_COMMIT" ]] || fail "libadrenotools resolved to $actual_adrenotools_commit, expected $ADRENOTOOLS_COMMIT."
+  [[ -f "$STK_ROOT/lib/libadrenotools/.gitmodules" ]] || fail "Pinned libadrenotools source is missing its submodule manifest."
+fi
+
 log "Setting a unique app label and package ID"
 MAKE_SCRIPT="$ANDROID_DIR/make.sh"
 sed -i \
@@ -81,6 +97,26 @@ sed -i \
   "$MAKE_SCRIPT"
 
 grep -q 'export PACKAGE_NAME_BETA="org.supertuxkart.remastered"' "$MAKE_SCRIPT" || fail "Could not apply the Remastered package ID."
+
+log "Installing the supplied SuperTuxKart Remastered launcher icon"
+[[ -s "$ICON_SOURCE" ]] || fail "The project launcher icon is missing: $ICON_SOURCE"
+cp "$ICON_SOURCE" "$ANDROID_DIR/icon-dbg.png"
+if command -v magick >/dev/null 2>&1; then
+  IMAGE_TOOL="magick"
+elif command -v convert >/dev/null 2>&1; then
+  IMAGE_TOOL="convert"
+else
+  fail "ImageMagick is required to generate the adaptive launcher icon."
+fi
+"$IMAGE_TOOL" "$ICON_SOURCE" \
+  -fuzz 2% -transparent white -resize 72% \
+  -gravity center -background none -extent 256x256 \
+  "$ANDROID_DIR/icon_adaptive_fg-dbg.png"
+legacy_icon_size="$("$IMAGE_TOOL" "$ANDROID_DIR/icon-dbg.png" -format '%wx%h' info:)"
+adaptive_icon_size="$("$IMAGE_TOOL" "$ANDROID_DIR/icon_adaptive_fg-dbg.png" -format '%wx%h' info:)"
+[[ "$legacy_icon_size" == "256x256" ]] || fail "Unexpected legacy launcher icon size: $legacy_icon_size"
+[[ "$adaptive_icon_size" == "256x256" ]] || fail "Unexpected adaptive launcher foreground size: $adaptive_icon_size"
+cmp -s "$ICON_SOURCE" "$ANDROID_DIR/icon-dbg.png" || fail "The legacy launcher icon does not match the supplied artwork."
 
 log "Generating Android assets"
 cd "$ANDROID_DIR"
