@@ -92,6 +92,27 @@ GRAPHICAL_RESTRICTIONS_FIXTURE = """<?xml version="1.0"?>
 """
 
 
+MAIN_ANDROID_FIXTURE = """void override_default_params_for_mobile()
+{
+    // It has an effect only on the first run, when config file is created.
+    // Set smaller texture size to avoid high RAM usage
+    UserConfigParams::m_max_texture_size = 256;
+    UserConfigParams::m_high_definition_textures = false;
+
+    // Enable advanced lighting only for android >= 8
+#ifdef ANDROID
+    UserConfigParams::m_dynamic_lights = (SDL_GetAndroidSDKVersion() >= 26);
+#endif
+
+    // Disable light scattering for better performance
+    UserConfigParams::m_light_scatter = false;
+
+    // Enable multitouch race GUI
+    UserConfigParams::m_multitouch_draw_gui = true;
+}
+"""
+
+
 
 class PrepareAndroidTests(unittest.TestCase):
     def test_android_mk_removes_missing_adreno_libraries(self) -> None:
@@ -142,6 +163,22 @@ class PrepareAndroidTests(unittest.TestCase):
             self.assertIn('disable="TextureFormatBGRA8888"', result)
             self.assertIn('disable="TextureCompressionS3TC"', result)
             self.assertEqual(result.count('disable="TextureCompressionS3TC"'), 2)
+
+    def test_android_visual_defaults_scale_with_system_memory(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "main_android.cpp"
+            path.write_text(MAIN_ANDROID_FIXTURE, encoding="utf-8")
+            MODULE.patch_android_visual_defaults(path)
+            result = path.read_text(encoding="utf-8")
+            self.assertIn("SDL_GetSystemRAM()", result)
+            self.assertIn("system_ram_mb >= 6144", result)
+            self.assertIn("system_ram_mb >= 4096", result)
+            self.assertIn("m_max_texture_size = high_memory_device ? 1024", result)
+            self.assertIn("m_high_definition_textures = high_memory_device ? 1 : 0", result)
+            self.assertIn("m_shadows_resolution = 1024", result)
+            self.assertIn("m_ssao = true", result)
+            self.assertIn("m_bloom = true", result)
+            self.assertIn("m_multitouch_draw_gui = true", result)
 
     def test_launcher_icon_variants_are_configured(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
