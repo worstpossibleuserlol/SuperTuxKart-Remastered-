@@ -25,3 +25,7 @@ Each link opens the implementation brief on its matching feature branch. These d
 - [Custom race events](https://github.com/worstpossibleuserlol/SuperTuxKart-Remastered-/blob/gameplay/custom-race-events/docs/features/custom-race-events.md)
 - [Touch controls and HUD](https://github.com/worstpossibleuserlol/SuperTuxKart-Remastered-/blob/mobile/touch-controls-and-hud/docs/features/touch-controls-and-hud.md)
 - [LOD, streaming and dynamic resolution](https://github.com/worstpossibleuserlol/SuperTuxKart-Remastered-/blob/performance/lod-streaming-dynamic-resolution/docs/features/lod-streaming-dynamic-resolution.md)
+
+
+## Driving simulation
+- [Realistic driving mode — 42 karts, 8 tracks and Normal/Wet/Rainy conditions](https://github.com/worstpossibleuserlol/SuperTuxKart-Remastered-/blob/physics/realistic-driving-mode/docs/features/realistic-driving-mode.md)
