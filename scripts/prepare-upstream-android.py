@@ -92,8 +92,8 @@ def patch_graphical_restrictions(path: Path) -> None:
     """
     text = path.read_text(encoding="utf-8")
     pattern = re.compile(
-        r'(?m)^[ \\t]*<card[ \\t]+os="android"[ \\t]+'
-        r'disable="ColorBufferFloat"[ \\t]*/>[ \\t]*(?:\\r?\\n|$)'
+        r'(?m)^[ \t]*<card[ \t]+os="android"[ \t]+'
+        r'disable="ColorBufferFloat"[ \t]*/>[ \t]*(?:\r?\n|$)'
     )
     text, count = pattern.subn("", text)
     if count != 1:
@@ -101,7 +101,7 @@ def patch_graphical_restrictions(path: Path) -> None:
             "Expected exactly one Android ColorBufferFloat restriction; refusing an unsafe edit"
         )
     if re.search(
-        r'<card\\b[^>]*\\bos="android"[^>]*\\bdisable="[^"]*\\bColorBufferFloat\\b',
+        r'<card\b[^>]*\bos="android"[^>]*\bdisable="[^"]*\bColorBufferFloat\b',
         text,
     ):
         raise RuntimeError("An Android ColorBufferFloat restriction remains after editing")
