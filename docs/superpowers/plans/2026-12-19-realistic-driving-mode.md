@@ -107,16 +107,19 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - Validator exit code 0 means valid; any missing/duplicate/invalid entry exits non-zero and prints the offending ID/field.
 - `scripts/build-android.sh` calls patch application and validation after verifying the upstream commit and before `generate_assets.sh` or native compilation.
 
-- [ ] **Step 1: Write failing validator tests** for 41/43 kart entries, 7/9 track entries, duplicate IDs, missing kart references, missing required physical values and missing Wet/Rainy condition definitions.
-- [ ] **Step 2: Run validator tests and confirm failure** because the validator/data fixtures do not exist.
-- [ ] **Step 3: Implement the XML validator** with Python `xml.etree.ElementTree`, explicit schema checks and stable error output.
-- [ ] **Step 4: Run validator tests** with `python3 -m unittest discover -s tests -p 'test_*.py' -v`; expected: all tests pass.
-- [ ] **Step 5: Write a failing overlay integration test** using a temporary Git repository to cover pinned-revision enforcement, ordered patch application, XML copying, add-on asset copying and dirty-tree refusal.
-- [ ] **Step 6: Implement patch-series application** with revision verification, clean-tree enforcement, ordered `git apply --check` followed by sequential apply, safe XML/add-on asset copying and no silent partial application.
-- [ ] **Step 7: Wire patch application and manifest validation into the Android build** before asset generation; use `--allow-missing` only during this intermediate phase so the untouched upstream baseline still builds before the 42-kart/8-track manifests are added.
-- [ ] **Step 8: Add CI validation** for Python tests, the overlay integration test and Bash syntax; include the `physics/**` branch family and `tests/**` path filter.
-- [ ] **Step 9: Run shell checks** with `bash -n scripts/apply-upstream-patches.sh scripts/build-android.sh` and `python3 -m unittest discover -s tests -p 'test_*.py' -v` plus `bash tests/test_apply_upstream_patches.sh`.
-- [ ] **Step 10: Record the verified Task 1 results** on the feature branch; do not merge to `main` until all tasks and final review are complete.
+- [x] **Step 1: Write failing validator tests** for 41/43 kart entries, 7/9 track entries, duplicate IDs, missing kart references, missing required physical values and missing Wet/Rainy condition definitions.
+- [x] **Step 2: Run validator tests and confirm failure** because the validator/data fixtures do not exist.
+- [x] **Step 3: Implement the XML validator** with Python `xml.etree.ElementTree`, explicit schema checks and stable error output.
+- [x] **Step 4: Run validator tests** with `python3 -m unittest discover -s tests -p 'test_*.py' -v`; expected: all tests pass.
+- [x] **Step 5: Write a failing overlay integration test** using a temporary Git repository to cover pinned-revision enforcement, ordered patch application, XML copying, add-on asset copying and dirty-tree refusal.
+- [x] **Step 6: Implement patch-series application** with revision verification, clean-tree enforcement, ordered `git apply --check` followed by sequential apply, safe XML/add-on asset copying and no silent partial application.
+- [x] **Step 7: Wire patch application and manifest validation into the Android build** before asset generation; use `--allow-missing` only during this intermediate phase so the untouched upstream baseline still builds before the 42-kart/8-track manifests are added.
+- [x] **Step 8: Add CI validation** for Python tests, the overlay integration test and Bash syntax; include the `physics/**` branch family and `tests/**` path filter.
+- [x] **Step 9: Run shell checks** with `bash -n scripts/apply-upstream-patches.sh scripts/build-android.sh` and `python3 -m unittest discover -s tests -p 'test_*.py' -v` plus `bash tests/test_apply_upstream_patches.sh`.
+- [x] **Step 10: Record the verified Task 1 results** on the feature branch; do not merge to `main` until all tasks and final review are complete.
+
+
+**Task 1 verification evidence (2026-12-19):** Python suite: 17 tests, 0 failures. Overlay integration test: 3 PASS checks (patch application/copy, dirty-tree refusal, pinned-revision refusal). Bash syntax check: `bash -n scripts/build-android.sh scripts/apply-upstream-patches.sh` completed in the GitHub Actions test step. GitHub Actions run [#21](https://github.com/worstpossibleuserlol/SuperTuxKart-Remastered-/actions/runs/50458380247) reported the test step successful and continued into the APK build.
 
 ### Task 2: Race-scoped driving mode and condition selector
 
