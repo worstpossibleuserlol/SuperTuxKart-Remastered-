@@ -183,6 +183,7 @@ class PrepareAndroidTests(unittest.TestCase):
             self.assertIn("m_bloom = high_memory_device", result)
             self.assertIn("m_glow = high_memory_device", result)
             self.assertIn("m_mlaa = high_memory_device", result)
+            self.assertIn('m_render_driver = high_memory_device ? "vulkan" : "opengl"', result)
             self.assertIn("m_degraded_IBL = !high_memory_device", result)
             self.assertIn("m_ssr = high_memory_device", result)
             self.assertIn("m_multitouch_draw_gui = true", result)
