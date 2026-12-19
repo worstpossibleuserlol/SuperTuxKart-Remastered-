@@ -16,12 +16,14 @@ on:
       - "gameplay/**"
       - "mobile/**"
       - "performance/**"
+      - "physics/**"
     paths:
       - ".github/workflows/android-apk.yml"
       - "scripts/**"
       - "patches/**"
       - "assets/**"
       - "android/**"
+      - "tests/**"
   pull_request:
     branches:
       - main
@@ -32,6 +34,7 @@ on:
       - "patches/**"
       - "assets/**"
       - "android/**"
+      - "tests/**"
   workflow_dispatch:
 
 permissions:
@@ -79,6 +82,13 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/stk-python"
           "$RUNNER_TEMP/stk-python/bin/pip" install --upgrade pip packaging mako
           echo "$RUNNER_TEMP/stk-python/bin" >> "$GITHUB_PATH"
+
+      - name: Test overlay scripts and Realistic content validation
+        shell: bash
+        run: |
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+          bash tests/test_apply_upstream_patches.sh
+          bash -n scripts/build-android.sh scripts/apply-upstream-patches.sh
 
       - name: Build APK
         env:
