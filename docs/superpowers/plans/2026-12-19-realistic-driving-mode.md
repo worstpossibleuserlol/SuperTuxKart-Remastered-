@@ -101,7 +101,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 
 **Interfaces:**
 - `scripts/apply-upstream-patches.sh <upstream-root> <overlay-root>` verifies the expected source revision, checks and applies every patch in `series` sequentially, copies `assets/realistic/*.xml` to `<upstream-root>/data/realistic/`, copies any approved `assets/karts/<kart-id>/` additions into `<upstream-root>/data/karts/<kart-id>/`, and exits non-zero on any mismatch or failed patch.
-- `scripts/validate-realistic-content.py --data-dir <path>` validates exactly 42 unique kart IDs, exactly 8 unique track IDs, references to existing assets, required physics attributes, supported surface profiles, and Normal/Wet/Rainy coverage for every track.
+- `scripts/validate-realistic-content.py --data-dir <path> --asset-root <path>` validates exactly 42 unique kart IDs, exactly 8 unique track IDs, references to existing assets, required physics attributes, supported surface profiles, and Normal/Wet/Rainy coverage for every track.
 - Validator exit code 0 means valid; any missing/duplicate/invalid entry exits non-zero and prints the offending ID/field.
 - `scripts/build-android.sh` calls patch application and validation after verifying the upstream commit and before `generate_assets.sh` or native compilation.
 
@@ -109,10 +109,12 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - [ ] **Step 2: Run validator tests and confirm failure** because the validator/data fixtures do not exist.
 - [ ] **Step 3: Implement the XML validator** with Python `xml.etree.ElementTree`, explicit schema checks and stable error output.
 - [ ] **Step 4: Run validator tests** with `python3 -m unittest discover -s tests -p 'test_*.py' -v`; expected: all tests pass.
-- [ ] **Step 5: Implement patch-series application** with revision verification, ordered `git apply --check` preflight and sequential apply (check then apply each patch in series order), clean failure behavior and no silent partial application.
-- [ ] **Step 6: Wire validation into the Android build** before asset processing and compile; update CI branch filters for `physics/**`.
-- [ ] **Step 7: Run shell checks** with `bash -n scripts/apply-upstream-patches.sh scripts/build-android.sh` and `python3 -m unittest discover -s tests -p 'test_*.py' -v`.
-- [ ] **Step 8: Commit Task 1** with only the validator and overlay/build integration files.
+- [ ] **Step 5: Write a failing overlay integration test** using a temporary Git repository to cover pinned-revision enforcement, ordered patch application, XML copying, add-on asset copying and dirty-tree refusal.
+- [ ] **Step 6: Implement patch-series application** with revision verification, ordered `git apply --check` preflight and sequential apply (check then apply each patch in series order), clean failure behavior and no silent partial application.
+- [ ] **Step 7: Wire patch application and manifest validation into the Android build** before asset generation; use `--allow-missing` only during this intermediate phase so the untouched upstream baseline still builds before the 42-kart/8-track manifests are added.
+- [ ] **Step 8: Add CI validation** for Python tests, the overlay integration test and Bash syntax; include the `physics/**` branch family and `tests/**` path filter.
+- [ ] **Step 9: Run shell checks** with `bash -n scripts/apply-upstream-patches.sh scripts/build-android.sh` and `python3 -m unittest discover -s tests -p 'test_*.py' -v` plus `bash tests/test_apply_upstream_patches.sh`.
+- [ ] **Step 10: Commit Task 1** with only the validator and overlay/build integration files.
 
 ### Task 2: Race-scoped driving mode and condition selector
 
