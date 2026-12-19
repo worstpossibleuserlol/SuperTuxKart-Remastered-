@@ -100,7 +100,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - Modify: `.github/workflows/android-apk.yml`
 
 **Interfaces:**
-- `scripts/apply-upstream-patches.sh <upstream-root> <overlay-root>` verifies the expected source revision, applies every patch in `series` in order, copies `assets/realistic/*.xml` to `<upstream-root>/data/realistic/`, and exits non-zero on any mismatch or failed patch.
+- `scripts/apply-upstream-patches.sh <upstream-root> <overlay-root>` verifies the expected source revision, checks and applies every patch in `series` sequentially, copies `assets/realistic/*.xml` to `<upstream-root>/data/realistic/`, copies any approved `assets/karts/<kart-id>/` additions into `<upstream-root>/data/karts/<kart-id>/`, and exits non-zero on any mismatch or failed patch.
 - `scripts/validate-realistic-content.py --data-dir <path>` validates exactly 42 unique kart IDs, exactly 8 unique track IDs, references to existing assets, required physics attributes, supported surface profiles, and Normal/Wet/Rainy coverage for every track.
 - Validator exit code 0 means valid; any missing/duplicate/invalid entry exits non-zero and prints the offending ID/field.
 - `scripts/build-android.sh` calls patch application and validation after verifying the upstream commit and before `generate_assets.sh` or native compilation.
@@ -149,13 +149,14 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 
 **Interfaces:**
 - `RealisticSurfaceProfile::classify(const Material*)` returns a supported surface category or neutral fallback.
+- `RealisticSurfaceProfile` also exposes a pure lookup from a surface enum to a bounded dry-grip multiplier, so its mapping math can be tested without booting the game engine.
 - The STK-specific `btKartRaycaster` exposes the most recent hit material for the immediately completed wheel raycast; it obtains that material from the hit `RigidBodyTriangleMesh` and `TriangleMesh::getMaterial(triangleIndex)`.
 - `btKart::rayCast(index)` stores a `const Material*` for that wheel; the stored pointer is valid only for the loaded track lifetime.
 - A missing triangle index, non-track collision object, null material or invalid lookup produces a null/neutral material.
 - Surface classification reads the existing material identifier/name through existing material metadata and the new surface profile table.
 
-- [ ] **Step 1: Add tests** for valid triangle lookup, missing triangle index, non-track collision, null material and out-of-range index.
-- [ ] **Step 2: Confirm the tests fail** before adding the wheel-material handoff.
+- [ ] **Step 1: Write failing C++ tests** for valid surface-class lookup, unknown surface fallback, bounded multiplier values, missing triangle index, non-track collision, null material and out-of-range index in `tests/realistic_driving_logic_test.cpp`.
+- [ ] **Step 2: Compile/run the C++ test harness** with `c++ -std=c++17 -Isrc tests/realistic_driving_logic_test.cpp src/physics/realistic_surface_profile.cpp -o /tmp/realistic-driving-logic-test && /tmp/realistic-driving-logic-test`; confirm the new cases fail before implementation.
 - [ ] **Step 3: Extend btKartRaycaster** to resolve the material from the same raycast result while preserving its current return contract and normal smoothing.
 - [ ] **Step 4: Store and clear per-wheel materials** in btKart during wheel creation, reset, missed contact and track changes.
 - [ ] **Step 5: Add the surface profile lookup** for asphalt/concrete, dirt, gravel and grass, with neutral fallback for unclassified materials.
@@ -172,15 +173,15 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - Patch file: `patches/realistic-driving-mode/0003-condition-weather-integration.patch`
 
 **Interfaces:**
-- `RealisticConditionState` snapshots the race's selected condition, exposes active-rain and wetness values, and resets between races.
+- `RealisticConditionState` snapshots the race's selected condition, exposes active-rain and wetness values, and resets between races; its state/math API remains independent of Irrlicht and Bullet so it can be unit-tested.
 - Normal uses wetness 0 and no forced rain.
 - Wet uses a fixed wet-road starting value and no active rainfall requirement.
 - Rainy enables active rain and advances a bounded wetness value using the fixed simulation time step.
 - A condition snapshot is captured when the race starts; it is reset for the next race and does not carry water accumulation between races.
 - Effective per-wheel grip = base surface grip × condition wetness modifier × tire profile modifier, clamped to documented safe bounds.
 
-- [ ] **Step 1: Add deterministic condition-state tests** for Normal, Wet, Rainy accumulation, reset, lower/upper wetness bounds and invalid condition fallback.
-- [ ] **Step 2: Run tests and confirm failure** before condition-state implementation.
+- [ ] **Step 1: Add deterministic condition-state tests** in `tests/realistic_driving_logic_test.cpp` for Normal, Wet, Rainy accumulation, reset, lower/upper wetness bounds and invalid condition fallback.
+- [ ] **Step 2: Compile/run the C++ test harness** with `c++ -std=c++17 -Isrc tests/realistic_driving_logic_test.cpp src/physics/realistic_surface_profile.cpp src/physics/realistic_condition_state.cpp -o /tmp/realistic-driving-logic-test && /tmp/realistic-driving-logic-test`; confirm new cases fail before implementation.
 - [ ] **Step 3: Implement the condition state** with fixed-step bounded wetness accumulation and a separate active-rain flag.
 - [ ] **Step 4: Connect condition state to the existing weather manager** so the Rainy selection controls precipitation visuals/audio and Wet remains wet without active rainfall.
 - [ ] **Step 5: Apply wetness grip modifiers only in Realistic mode**; Arcade retains original physics values.
@@ -198,13 +199,14 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 
 **Interfaces:**
 - `RealisticKartProfile::find(const std::string& kart_id)` returns a cached immutable profile; unknown IDs use a safe fallback and fail roster validation.
+- `RealisticTireModel::calculateGrip(...)` is a pure function of wheel load, longitudinal/lateral demand, surface multiplier and wetness multiplier; Bullet applies the returned limit/scale in `btKart::updateFriction`.
 - Realistic tire solver consumes per-wheel surface class, wetness factor, wheel suspension force, longitudinal impulse and lateral impulse; it enforces a combined grip ellipse/circle and a progressive transition into slip.
 - Vehicle profile provides per-kart mass/center-of-mass tuning, suspension values, torque curve, drivetrain layout/torque split, gearing, brake balance and assist defaults.
 - ABS and traction control are selectable Realistic-mode assists and disabled/enabled state is captured in the race config.
 - Arcade calls the original code path and values unchanged.
 
-- [ ] **Step 1: Add deterministic tire-model tests** for grip cap, increasing slip, surface multiplier, wetness multiplier, low wheel load and zero/negative/invalid values.
-- [ ] **Step 2: Run tests and confirm failure** before introducing the realistic tire response.
+- [ ] **Step 1: Add deterministic tire-model tests** in `tests/realistic_driving_logic_test.cpp` for grip cap, increasing slip, surface multiplier, wetness multiplier, low wheel load and zero/negative/invalid values.
+- [ ] **Step 2: Compile/run the C++ test harness** with `c++ -std=c++17 -Isrc tests/realistic_driving_logic_test.cpp src/physics/realistic_surface_profile.cpp src/physics/realistic_condition_state.cpp src/physics/realistic_tire_model.cpp -o /tmp/realistic-driving-logic-test && /tmp/realistic-driving-logic-test`; confirm new cases fail before implementation.
 - [ ] **Step 3: Implement progressive per-wheel combined-grip response** in `btKart::updateFriction`, using suspension force as wheel load and preserving the original path for Arcade.
 - [ ] **Step 4: Implement weight-transfer-aware suspension tuning** through existing Bullet wheel forces, avoiding a second artificial transfer calculation.
 - [ ] **Step 5: Implement per-kart engine/drivetrain/brake profile use** in `Kart::updateEnginePowerAndBrakes` and `Kart::applyEngineForce`; remove the fixed 40/60 split only from Realistic mode.
@@ -238,7 +240,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - [ ] **Step 4: Tune and populate all 42 profiles** with individually valid data and class-based defaults.
 - [ ] **Step 5: Populate each of the 8 track profiles** with Normal/Wet/Rainy settings and surface material mappings.
 - [ ] **Step 6: Expand validator tests** to assert 42 unique karts, 8 unique tracks, 24 track-condition entries and all file/material references.
-- [ ] **Step 7: Run `python3 -m unittest discover -s tests -p 'test_*.py' -v`**; expected: all content and failure-case tests pass.
+- [ ] **Step 7: Run both unit suites:** `python3 -m unittest discover -s tests -p 'test_*.py' -v` and `c++ -std=c++17 -Isrc tests/realistic_driving_logic_test.cpp src/physics/realistic_surface_profile.cpp src/physics/realistic_condition_state.cpp src/physics/realistic_tire_model.cpp -o /tmp/realistic-driving-logic-test && /tmp/realistic-driving-logic-test`; expected: all content and physics-logic tests pass.
 - [ ] **Step 8: Commit Task 6** with validated roster, track manifest and attribution files.
 
 ### Task 7: Android build, device validation and release gate
@@ -250,7 +252,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - Create: `docs/testing/REALISTIC_MODE_TEST_REPORT.md`
 - Modify: `.github/workflows/android-apk.yml` if additional test steps are needed
 
-- [ ] **Step 1: Run the full validator and patch preflight** against the pinned upstream source.
+- [ ] **Step 1: Run the full validator, C++ logic tests and patch preflight** against the pinned upstream source.
 - [ ] **Step 2: Run the native Android ARM64 build** with `bash scripts/build-android.sh`; expected: APK produced, signature verified and package ID/label checks pass.
 - [ ] **Step 3: Install on the Infinix Note Edge** and test launch, race setup, Arcade race, Realistic race, mode/condition selection, pause, finish and exit.
 - [ ] **Step 4: Run track-condition smoke coverage** for all 8 tracks × Normal/Wet/Rainy (24 combinations).
