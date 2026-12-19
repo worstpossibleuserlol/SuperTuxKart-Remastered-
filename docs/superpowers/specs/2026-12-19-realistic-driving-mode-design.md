@@ -9,9 +9,28 @@
 
 Add an optional, substantially more realistic driving experience to SuperTuxKart Remastered without removing the original arcade handling. Players choose **Arcade** or **Realistic** before a local race. Arcade remains the default and must retain its original handling, boosts, skidding behavior and overall game feel.
 
-Realistic mode should make a kart feel like a small physical vehicle: tire grip depends on the surface and slip, the chassis responds to acceleration/braking/turning, the suspension follows uneven ground, and engine/brake behavior feels consistent. The goal is believable scaled kart physics—not a simulation of a full-size road car.
+Realistic mode should make a kart feel like a small physical vehicle: tire grip depends on the surface and slip, the chassis responds to acceleration/braking/turning, the suspension follows uneven ground, and engine/brake behavior feels consistent. The goal is believable scaled kart physics—not a simulation of a full-size road car. The completed mode must support a curated roster of **42 playable karts** across **8 selected tracks**, with selectable Normal, Wet and Rainy track conditions.
 
 ## What players get
+
+### 8-track and 42-kart scope
+
+- The release scope is **8 curated tracks** selected from the pinned official 1.5 mobile asset set after a track and license audit. The eight tracks should collectively cover dry racing surfaces, mixed asphalt/grass contact, dirt/gravel, elevation changes, banked corners, bumps/jumps and at least one track with visible water or wet-weather scenery where available.
+- The release scope is **42 playable kart entries**. Existing official karts and properly licensed original additions may be used to reach this total. Do not assume the upstream roster already contains 42; inventory it first and record every included kart ID and asset provenance.
+- Each of the 42 karts must have a valid Realistic-mode vehicle profile: mass/inertia tuning, suspension, engine response, drivetrain/torque distribution, gearing, brake balance, tire grip defaults and supported assists. Profiles may inherit shared class defaults, but each kart must be individually validated and may override the shared values where its dimensions or intended behavior require it.
+- The eight-track set and 42-kart roster must be available in local Realistic races. The mode selector must not make Arcade mode lose existing tracks or karts.
+
+### Selectable track conditions
+
+Players can choose one of three conditions before starting a supported local race:
+
+| Setting | Weather and surface state | Realistic physics response |
+|---|---|---|
+| **Normal** | Dry surfaces and no active rainfall | Baseline dry grip and rolling resistance |
+| **Wet** | Track is already wet; no active rainfall is required | Reduced grip, longer braking and increased slip sensitivity |
+| **Rainy** | Active rainfall with wetness accumulating over time | Wet grip plus rain effects, spray and condition changes as the surface becomes wetter |
+
+The selected condition must be reproducible for a race. Rainy mode may accumulate wetness over the race, but the same initial settings and deterministic weather timing must produce comparable tests. Arcade mode may show the selected weather visually, but its original driving physics must remain unchanged.
 
 ### Driving and tire behavior
 
@@ -80,7 +99,7 @@ These existing parts should be extended, not duplicated. Exact integration point
 
 ### Phase 1 — Realistic physics proof
 
-Use one representative kart and one test track. Add the mode switch and the minimum physics profile needed to compare the same course in Arcade and Realistic modes:
+Use one representative kart and one test track as a vertical slice. Add the mode switch and the minimum physics profile needed to compare the same course in Arcade and Realistic modes:
 
 1. A race setup choice for Arcade/Realistic, defaulting to Arcade.
 2. A separate Realistic configuration/profile so Arcade constants and code paths stay unchanged.
@@ -91,8 +110,13 @@ Use one representative kart and one test track. Add the mode switch and the mini
 7. A small optional telemetry panel for debugging speed, gear, RPM, surface and slip.
 8. Repeatable handling tests and an Android device performance check.
 
-### Phase 2 — Expand vehicle characteristics
+### Phase 2 — Expand vehicle and track coverage to the approved scope
 
+- Audit the pinned official 1.5 asset package and choose the eight-track set; record each track ID and its surface/terrain coverage.
+- Audit the available kart IDs and asset licenses; build the 42-entry release roster, adding original licensed content only where needed.
+- Add a track-condition profile and test tags for Normal, Wet and Rainy to each of the eight supported tracks.
+- Add an individually addressable Realistic vehicle profile for all 42 karts, with class defaults and per-kart overrides.
+- Validate every kart on representative handling tests and ensure every selected track loads with all three conditions.
 - Add per-kart engine torque curves, drivetrain layout, torque split, gearing and brake balance.
 - Tune different kart classes rather than forcing every kart to share one handling setup.
 - Add ABS and traction-control assists with clear in-game settings.
@@ -107,6 +131,9 @@ Use one representative kart and one test track. Add the mode switch and the mini
 
 ## Goals
 
+- The final Realistic-mode release scope contains exactly 8 selected tracks and 42 selectable karts.
+- Every selected track supports Normal, Wet and Rainy conditions.
+- Every selected kart has an audited and validated Realistic-mode physics profile.
 - Arcade remains the default and retains its existing handling.
 - Realistic mode has understandable, consistent and testable physics.
 - Tire grip responds to individual wheel contact, surface and wetness.
@@ -137,6 +164,11 @@ Use one representative kart and one test track. Add the mode switch and the mini
 ## Acceptance criteria
 
 - [ ] The race setup exposes Arcade and Realistic modes; Arcade is selected by default.
+- [ ] The Realistic-mode content set contains 8 selected tracks and 42 selectable karts.
+- [ ] Each of the 8 tracks can start in Normal, Wet and Rainy conditions.
+- [ ] All 42 karts have valid individually addressable Realistic physics profiles and pass the roster validation check.
+- [ ] The Normal/Wet/Rainy setting is saved for race setup, displayed clearly before the race, and applied consistently to all supported tracks.
+- [ ] Rainy condition includes active precipitation and a wetness state; Wet condition uses wet surfaces without requiring active rain; Normal remains dry.
 - [ ] The same kart and track retain the original Arcade handling within a repeatable baseline comparison.
 - [ ] Realistic mode can distinguish each wheel's current supported contact surface.
 - [ ] A kart with two wheels on asphalt and two on grass receives a blended response from its individual wheel contacts, not one kart-wide material value.
@@ -151,19 +183,39 @@ Use one representative kart and one test track. Add the mode switch and the mini
 
 ## Test plan
 
+Use repeatable scenarios on a controlled test track, then run the full approved content matrix:
+
+- Verify that all 8 selected tracks load in Normal, Wet and Rainy conditions (24 track-condition combinations).
+- Verify that all 42 kart IDs resolve to one valid physics profile (42 profile checks).
+- Run a representative handling smoke test with each kart on at least one standard test track; run full track-specific combinations on the eight-track set.
+- Test all three condition selectors from race setup, including changing selections between races and confirming the next race receives the new choice.
+
 Use repeatable scenarios on a controlled test track:
 
-1. Flat dry asphalt: standing start, acceleration, straight-line braking and coasting.
+1. Normal condition on flat dry asphalt: standing start, acceleration, straight-line braking and coasting.
 2. Constant-radius corner: compare understeer and oversteer as speed and steering input change.
 3. Mixed surface: left/right or front/rear wheels contacting asphalt and grass simultaneously.
-4. Wet asphalt: repeat the dry tests under a fixed wetness setting.
-5. Dirt/gravel: acceleration, braking and corner exit with visible but controllable slip.
-6. Suspension: repeated bumps, a small jump, landing and chassis settling.
-7. Assist comparison: repeat a low-grip corner with ABS/traction control on and off.
-8. Arcade regression: run the same track in Arcade mode and compare handling against the baseline.
+4. Wet condition on wet asphalt: repeat the dry tests under a fixed wetness setting, without active rainfall.
+5. Rainy condition: verify active rain, wetness accumulation, tire spray and changing grip over a repeatable race timeline.
+6. Dirt/gravel: acceleration, braking and corner exit with visible but controllable slip.
+7. Suspension: repeated bumps, a small jump, landing and chassis settling.
+8. Assist comparison: repeat a low-grip corner with ABS/traction control on and off.
+9. Arcade regression: run the same track in Arcade mode and compare handling against the baseline.
 
 Record mode, kart, track, surface/weather settings, frame time, average and worst frame time, memory, device temperature and observed physics issues. Do not publish numeric performance or real-world accuracy claims unless those results were actually measured.
 
 ## Licensing and attribution
 
 Use the upstream SuperTuxKart and Bullet code under their existing license obligations. New models, sounds and textures must be original or properly licensed and recorded in the project's asset provenance/notice documents.
+
+
+## Approved content and condition decision
+
+The user approved the design with the following scope additions on 2026-12-19:
+
+- Final Realistic-mode content set: **8 tracks** and **42 playable karts**.
+- User-selectable conditions: **Normal**, **Wet** and **Rainy**.
+- Wet means an already-wet road with no requirement for active rainfall; Rainy means active rainfall and a wetness state that can build during the race; Normal means dry conditions.
+- Arcade mode stays available and its physics behavior remains unchanged.
+
+The actual eight track IDs and 42 kart IDs must be chosen only after auditing the pinned upstream 1.5 assets and their licenses. Do not invent or assume those IDs.
