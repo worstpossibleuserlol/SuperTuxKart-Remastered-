@@ -16,6 +16,7 @@ on:
       - "gameplay/**"
       - "mobile/**"
       - "performance/**"
+      - "physics/**"
     paths:
       - ".github/workflows/android-apk.yml"
       - "scripts/**"
