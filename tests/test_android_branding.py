@@ -31,7 +31,7 @@ class AndroidBrandingTests(unittest.TestCase):
         self.assertNotIn("ADRENOTOOLS_COMMIT", script)
         self.assertNotIn("git clone --no-checkout https://github.com/bylaws/libadrenotools.git", script)
         extract = script.index('tar -xJf "$DOWNLOAD_DIR/dependencies-android-src.tar.xz"')
-        patch = script.index('prepare-upstream-android.py" --patch-sdl-vulkan')
+        patch = script.index('prepare-upstream-android.py" --ensure-and-patch-sdl-vulkan')
         self.assertGreater(patch, extract)
         self.assertIn("SDL_androidvulkan.c", script[patch:patch + 300])
 
