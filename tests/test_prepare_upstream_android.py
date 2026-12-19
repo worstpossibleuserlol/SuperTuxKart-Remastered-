@@ -183,6 +183,8 @@ class PrepareAndroidTests(unittest.TestCase):
             self.assertIn("m_bloom = high_memory_device", result)
             self.assertIn("m_glow = high_memory_device", result)
             self.assertIn("m_mlaa = high_memory_device", result)
+            self.assertIn("m_degraded_IBL = !high_memory_device", result)
+            self.assertIn("m_ssr = high_memory_device", result)
             self.assertIn("m_multitouch_draw_gui = true", result)
 
     def test_sdl_patch_runs_after_dependency_sources_are_extracted(self) -> None:
