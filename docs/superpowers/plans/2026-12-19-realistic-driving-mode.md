@@ -44,14 +44,15 @@ The wrapper repository adds/updates:
 - Create: `patches/realistic-driving-mode/series` — deterministic ordered patch list.
 - Create: `patches/realistic-driving-mode/0001-race-mode-and-condition-settings.patch` — upstream config, RaceManager and race setup UI changes.
 - Create: `patches/realistic-driving-mode/0002-per-wheel-surface-contact.patch` — raycast material handoff and per-wheel material state.
-- Create: `patches/realistic-driving-mode/0003-realistic-tire-and-drivetrain.patch` — selectable tire, engine, brake and assist behavior.
-- Create: `patches/realistic-driving-mode/0004-condition-weather-integration.patch` — Normal/Wet/Rainy race state and weather integration.
+- Create: `patches/realistic-driving-mode/0004-realistic-tire-and-drivetrain.patch` — selectable tire, engine, brake and assist behavior.
+- Create: `patches/realistic-driving-mode/0003-condition-weather-integration.patch` — Normal/Wet/Rainy race state and weather integration.
 - Create: `assets/realistic/kart_profiles.xml` — 42 validated kart profiles.
 - Create: `assets/realistic/track_profiles.xml` — 8 curated track entries and supported condition tags.
 - Create: `assets/realistic/surface_profiles.xml` — material-to-surface classification and grip parameters.
 - Create: `scripts/apply-upstream-patches.sh` — verifies and applies the ordered patch series, then copies project-owned profile data into the upstream `data/realistic/` directory.
 - Create: `scripts/validate-realistic-content.py` — validates counts, IDs, references, required properties and condition coverage.
-- Create: `tests/test_validate_realistic_content.py` — validator tests using Python's standard `unittest`.
+- Create: `tests/test_validate_realistic_content.py
+- Create: `tests/__init__.py` only if the repository's test runner requires package import` — validator tests using Python's standard `unittest`.
 - Modify: `scripts/build-android.sh` — apply patches and validate manifests after the upstream commit check and before asset generation/compilation.
 - Modify: `.github/workflows/android-apk.yml` — run validation and include `physics/**` in Android build branch filters.
 
@@ -60,10 +61,14 @@ The upstream patch series changes these pinned source files:
 - `src/config/user_config.hpp`
 - `src/race/race_manager.hpp` and `src/race/race_manager.cpp`
 - `src/states_screens/race_setup_screen.cpp`
+- `src/states_screens/tracks_and_gp_screen.cpp` — restrict Realistic mode to the curated eight tracks without changing Arcade's full list.
 - `data/gui/screens/race_setup.stkgui`
 - `src/physics/btKartRaycast.hpp` and `src/physics/btKartRaycast.cpp`
 - `src/physics/btKart.hpp` and `src/physics/btKart.cpp`
 - `src/karts/kart.hpp` and `src/karts/kart.cpp`
+- `src/karts/realistic_kart_profile.hpp` and `src/karts/realistic_kart_profile.cpp`
+- `src/physics/realistic_surface_profile.hpp` and `src/physics/realistic_surface_profile.cpp`
+- `src/physics/realistic_condition_state.hpp` and `src/physics/realistic_condition_state.cpp`
 - `src/graphics/weather.hpp` and `src/graphics/weather.cpp` where the existing weather manager is extended.
 
 Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any additional C++ implementation files under `src/` are included by the existing source discovery. New patch hunks must be generated and checked against the pinned 1.5 commit, not against a moving branch.
@@ -74,7 +79,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 
 **Files:**
 - Create: `patches/realistic-driving-mode/series`
-- Create: ordered patch placeholders/initial patches in `patches/realistic-driving-mode/`
+- Create: complete patch files listed in `patches/realistic-driving-mode/series`
 - Create: `scripts/apply-upstream-patches.sh`
 - Create: `scripts/validate-realistic-content.py`
 - Create: `tests/test_validate_realistic_content.py`
@@ -90,10 +95,10 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - [ ] **Step 1: Write failing validator tests** for 41/43 kart entries, 7/9 track entries, duplicate IDs, missing kart references, missing required physical values and missing Wet/Rainy condition definitions.
 - [ ] **Step 2: Run validator tests and confirm failure** because the validator/data fixtures do not exist.
 - [ ] **Step 3: Implement the XML validator** with Python `xml.etree.ElementTree`, explicit schema checks and stable error output.
-- [ ] **Step 4: Run validator tests** with `python3 -m unittest tests.test_validate_realistic_content -v`; expected: all tests pass.
-- [ ] **Step 5: Implement patch-series application** with revision verification, ordered `patch --dry-run` preflight, clean failure behavior and no silent partial application.
+- [ ] **Step 4: Run validator tests** with `python3 -m unittest discover -s tests -p 'test_*.py' -v`; expected: all tests pass.
+- [ ] **Step 5: Implement patch-series application** with revision verification, ordered `git apply --check` preflight, clean failure behavior and no silent partial application.
 - [ ] **Step 6: Wire validation into the Android build** before asset processing and compile; update CI branch filters for `physics/**`.
-- [ ] **Step 7: Run shell checks** with `bash -n scripts/apply-upstream-patches.sh scripts/build-android.sh` and `python3 -m unittest tests.test_validate_realistic_content -v`.
+- [ ] **Step 7: Run shell checks** with `bash -n scripts/apply-upstream-patches.sh scripts/build-android.sh` and `python3 -m unittest discover -s tests -p 'test_*.py' -v`.
 - [ ] **Step 8: Commit Task 1** with only the validator and overlay/build integration files.
 
 ### Task 2: Race-scoped driving mode and condition selector
@@ -102,6 +107,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - Modify upstream: `src/config/user_config.hpp`
 - Modify upstream: `src/race/race_manager.hpp`, `src/race/race_manager.cpp`
 - Modify upstream: `src/states_screens/race_setup_screen.cpp`
+- Modify upstream: `src/states_screens/tracks_and_gp_screen.cpp`
 - Modify upstream: `data/gui/screens/race_setup.stkgui`
 - Patch file: `patches/realistic-driving-mode/0001-race-mode-and-condition-settings.patch`
 
@@ -113,10 +119,11 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 
 - [ ] **Step 1: Add config/default tests** for missing keys, invalid enum values and default Arcade/Normal values.
 - [ ] **Step 2: Implement config parameters and RaceManager snapshotting** without modifying the existing game-mode enum.
-- [ ] **Step 3: Add race setup controls** using the existing RibbonWidget/GUI screen pattern, with localized labels and stable widget IDs `drivingmode` and `trackcondition`.
-- [ ] **Step 4: Wire selection callbacks** so choices persist and are copied into the next local race; keep unsupported network modes forced to Arcade/Normal.
-- [ ] **Step 5: Verify GUI/config behavior** by building the Android app, opening race setup, changing each selector, backing out/re-entering, starting a race and confirming the selected values are retained.
-- [ ] **Step 6: Commit Task 2** with the race setup and config patch only.
+- [ ] **Step 3: Add compact race setup selectors** using the existing GUI widget patterns, with localized labels and stable widget IDs `drivingmode` and `trackcondition`; verify both selectors fit phone aspect ratios.
+- [ ] **Step 4: Filter the local track picker** so Realistic mode shows exactly the eight curated track IDs while Arcade still shows the entire original list.
+- [ ] **Step 5: Wire selection callbacks** so choices persist and are copied into the next local race; keep unsupported network modes forced to Arcade/Normal.
+- [ ] **Step 6: Verify GUI/config behavior** by building the Android app, opening race setup, changing each selector, backing out/re-entering, starting a race and confirming the selected values are retained.
+- [ ] **Step 7: Commit Task 2** with the race setup and config patch only.
 
 ### Task 3: Per-wheel surface identity
 
@@ -127,6 +134,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - Patch file: `patches/realistic-driving-mode/0002-per-wheel-surface-contact.patch`
 
 **Interfaces:**
+- `RealisticSurfaceProfile::classify(const Material*)` returns a supported surface category or neutral fallback.
 - The STK-specific `btKartRaycaster` exposes the most recent hit material for the immediately completed wheel raycast; it obtains that material from the hit `RigidBodyTriangleMesh` and `TriangleMesh::getMaterial(triangleIndex)`.
 - `btKart::rayCast(index)` stores a `const Material*` for that wheel; the stored pointer is valid only for the loaded track lifetime.
 - A missing triangle index, non-track collision object, null material or invalid lookup produces a null/neutral material.
@@ -146,9 +154,10 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - Modify upstream: `src/graphics/weather.hpp`, `src/graphics/weather.cpp`
 - Create overlay data: `assets/realistic/surface_profiles.xml`
 - Create overlay data: weather/condition parameters in `assets/realistic/track_profiles.xml`
-- Patch file: `patches/realistic-driving-mode/0004-condition-weather-integration.patch`
+- Patch file: `patches/realistic-driving-mode/0003-condition-weather-integration.patch`
 
 **Interfaces:**
+- `RealisticConditionState` snapshots the race's selected condition, exposes active-rain and wetness values, and resets between races.
 - Normal uses wetness 0 and no forced rain.
 - Wet uses a fixed wet-road starting value and no active rainfall requirement.
 - Rainy enables active rain and advances a bounded wetness value using the fixed simulation time step.
@@ -169,9 +178,10 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - Modify upstream: `src/physics/btKart.hpp`, `src/physics/btKart.cpp`
 - Modify upstream: `src/karts/kart.hpp`, `src/karts/kart.cpp`
 - Create overlay data: `assets/realistic/kart_profiles.xml`
-- Patch file: `patches/realistic-driving-mode/0003-realistic-tire-and-drivetrain.patch`
+- Patch file: `patches/realistic-driving-mode/0004-realistic-tire-and-drivetrain.patch`
 
 **Interfaces:**
+- `RealisticKartProfile::find(const std::string& kart_id)` returns a cached immutable profile; unknown IDs use a safe fallback and fail roster validation.
 - Realistic tire solver consumes per-wheel surface class, wetness factor, wheel suspension force, longitudinal impulse and lateral impulse; it enforces a combined grip ellipse/circle and a progressive transition into slip.
 - Vehicle profile provides per-kart mass/center-of-mass tuning, suspension values, torque curve, drivetrain layout/torque split, gearing, brake balance and assist defaults.
 - ABS and traction control are selectable Realistic-mode assists and disabled/enabled state is captured in the race config.
@@ -195,7 +205,8 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - Modify: `assets/realistic/surface_profiles.xml`
 - Modify: `scripts/validate-realistic-content.py`
 - Modify: `tests/test_validate_realistic_content.py`
-- Create: original additional kart asset folders under `assets/karts/<kart-id>/` only if the upstream inventory is below 42
+- Create: original additional kart asset folders under `assets/karts/<kart-id>/` only if the upstream inventory is below 42; the overlay script copies them into the correct upstream data paths
+- Modify upstream: `src/states_screens/kart_selection.cpp` only if the audited 42-entry roster needs explicit Realistic-mode filtering
 - Modify: `NOTICE.md` for new asset provenance and license records
 
 **Interfaces:**
