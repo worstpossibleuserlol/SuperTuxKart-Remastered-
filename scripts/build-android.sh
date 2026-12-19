@@ -73,6 +73,10 @@ echo "$DEPS_SHA256  $DOWNLOAD_DIR/dependencies-android-src.tar.xz" | sha256sum -
 mkdir -p "$STK_ROOT/lib"
 tar -xJf "$DOWNLOAD_DIR/dependencies-android-src.tar.xz" -C "$STK_ROOT/lib"
 
+log "Disabling optional SDL Adreno custom-driver injection"
+python3 "$REPO_ROOT/scripts/prepare-upstream-android.py" --patch-sdl-vulkan \
+  "$STK_ROOT/lib/sdl2/src/video/android/SDL_androidvulkan.c"
+
 # The upstream 1.5 Android dependency archive omits libadrenotools even though
 # android/make_deps.sh requires it for every ARM64 build. Fetch the exact source
 # revision expected by this build instead of allowing make_deps.sh to continue
