@@ -193,15 +193,8 @@ class PrepareAndroidTests(unittest.TestCase):
         extract = content.index('tar -xJf "$DOWNLOAD_DIR/dependencies-android-src.tar.xz"')
         patch = content.index('prepare-upstream-android.py" --ensure-and-patch-sdl-vulkan')
         self.assertGreater(patch, extract)
-        self.assertIn('SDL_androidvulkan.c"', content[patch:patch + 300])
-
-    def test_sdl_patch_runs_after_dependency_sources_are_extracted(self) -> None:
-        build_script = SCRIPT.parents[0] / "build-android.sh"
-        content = build_script.read_text(encoding="utf-8")
-        extract = content.index('tar -xJf "$DOWNLOAD_DIR/dependencies-android-src.tar.xz"')
-        patch = content.index('prepare-upstream-android.py" --ensure-and-patch-sdl-vulkan')
-        self.assertGreater(patch, extract)
         self.assertIn('"$STK_ROOT/lib"', content[patch:patch + 250])
+        self.assertIn('sdl_root / "src" / "video" / "android" / "SDL_androidvulkan.c"', SCRIPT.read_text(encoding="utf-8"))
 
     def test_sdl_source_already_in_dependency_archive_is_reused(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
