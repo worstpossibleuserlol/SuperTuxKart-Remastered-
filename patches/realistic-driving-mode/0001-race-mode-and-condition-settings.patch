@@ -1,0 +1,183 @@
+diff --git a/src/config/user_config.hpp b/src/config/user_config.hpp
+index 0000000..0000001 100644
+--- a/src/config/user_config.hpp
++++ b/src/config/user_config.hpp
+@@ -470,6 +470,12 @@ namespace UserConfigParams
+                             "Game mode. 0=standard, 1=time trial, 2=follow "
+                             "the leader, 3=3 strikes, 4=easter egg hunt, "
+                             "5=soccer, 6=ghost replay") );
++    PARAM_PREFIX IntUserConfigParam          m_driving_mode
++            PARAM_DEFAULT( IntUserConfigParam(0, "driving-mode",
++                &m_race_setup_group, "Driving mode. 0=Arcade, 1=Realistic.") );
++    PARAM_PREFIX IntUserConfigParam          m_track_condition
++            PARAM_DEFAULT( IntUserConfigParam(0, "track-condition",
++                &m_race_setup_group, "Track condition. 0=Normal, 1=Wet, 2=Rainy.") );
+     PARAM_PREFIX StringUserConfigParam m_default_kart
+             PARAM_DEFAULT( StringUserConfigParam("tux", "kart",
+                            "Kart to select by default (the last used kart)") );
+
+diff --git a/src/race/race_manager.hpp b/src/race/race_manager.hpp
+index 0000000..0000001 100644
+--- a/src/race/race_manager.hpp
++++ b/src/race/race_manager.hpp
+@@ -29,6 +29,7 @@
+ 
+ #include "network/remote_kart_info.hpp"
+ #include "race/grand_prix_data.hpp"
++#include "race/realistic_mode.hpp"
+ #include "utils/vec3.hpp"
+ #include "utils/types.hpp"
+ 
+@@ -306,6 +307,11 @@ private:
+     /** The minor mode (race, time trial, ftl, battle mode). */
+     MinorRaceModeType                m_minor_mode;
++    /** Driving mode and condition captured for the active local race. */
++    RealisticMode::DrivingMode       m_race_driving_mode;
++    RealisticMode::TrackCondition    m_race_track_condition;
++
+     /** Stores remote kart information about all player karts. */
+     std::vector<RemoteKartInfo>      m_player_karts;
+     std::vector<std::string>         m_tracks;
+@@ -543,6 +549,14 @@ public:
+     MajorRaceModeType getMajorMode() const { return m_major_mode; }
+     // ----------------------------------------------------------------------------------------
+     MinorRaceModeType getMinorMode() const { return m_minor_mode; }
++    // ----------------------------------------------------------------------------------------
++    /** Returns the driving mode captured when the current race was started. */
++    RealisticMode::DrivingMode getRealisticDrivingMode() const
++    {
++        return m_race_driving_mode;
++    }
++    RealisticMode::TrackCondition getRealisticTrackCondition() const
++    {
++        return m_race_track_condition;
++    }
+     // ----------------------------------------------------------------------------------------
+     std::string getMinorModeName() const
+     {
+
+diff --git a/src/race/race_manager.cpp b/src/race/race_manager.cpp
+index 0000000..0000001 100644
+--- a/src/race/race_manager.cpp
++++ b/src/race/race_manager.cpp
+@@ -128,6 +128,8 @@ RaceManager::RaceManager()
+     m_difficulty         = DIFFICULTY_HARD;
+     m_major_mode         = MAJOR_MODE_SINGLE;
+     m_minor_mode         = MINOR_MODE_NORMAL_RACE;
++    m_race_driving_mode = RealisticMode::DrivingMode::ARCADE;
++    m_race_track_condition = RealisticMode::TrackCondition::NORMAL;
+     m_ai_superpower      = SUPERPOWER_NONE;
+     m_track_number       = 0;
+     m_coin_target        = 0;
+@@ -1174,6 +1176,21 @@ void RaceManager::startSingleRace(const std::string &track_ident,
+ 
+     setMajorMode(RaceManager::MAJOR_MODE_SINGLE);
+ 
++    const RealisticMode::DrivingMode requested_driving_mode =
++        RealisticMode::sanitizeDrivingMode(UserConfigParams::m_driving_mode);
++    const bool supported_realistic_mode =
++        m_minor_mode == MINOR_MODE_NORMAL_RACE ||
++        m_minor_mode == MINOR_MODE_TIME_TRIAL;
++    const bool is_networking = NetworkConfig::get()->isNetworking();
++
++    m_race_driving_mode =
++        RealisticMode::shouldUseRealisticMode(requested_driving_mode,
++                                               is_networking,
++                                               supported_realistic_mode)
++        ? requested_driving_mode : RealisticMode::DrivingMode::ARCADE;
++    m_race_track_condition = is_networking
++        ? RealisticMode::TrackCondition::NORMAL
++        : RealisticMode::sanitizeTrackCondition(UserConfigParams::m_track_condition);
++
+     setCoinTarget( 0 ); // Might still be set from a previous challenge
+ 
+     // if not in a network world, setup player karts
+
+diff --git a/src/states_screens/race_setup_screen.cpp b/src/states_screens/race_setup_screen.cpp
+index 0000000..0000001 100644
+--- a/src/states_screens/race_setup_screen.cpp
++++ b/src/states_screens/race_setup_screen.cpp
+@@ -78,6 +78,24 @@ void RaceSetupScreen::init()
+     {
+         w->setSelection( UserConfigParams::m_difficulty, PLAYER_ID_GAME_MASTER );
+     }
+ 
++    SpinnerWidget* driving_mode = getWidget<SpinnerWidget>("drivingmode");
++    assert(driving_mode != NULL);
++    driving_mode->clearLabels();
++    driving_mode->addLabel(_("Arcade"));
++    driving_mode->addLabel(_("Realistic"));
++    driving_mode->setValue(static_cast<int>(
++        RealisticMode::sanitizeDrivingMode(UserConfigParams::m_driving_mode)));
++
++    SpinnerWidget* track_condition = getWidget<SpinnerWidget>("trackcondition");
++    assert(track_condition != NULL);
++    track_condition->clearLabels();
++    track_condition->addLabel(_("Normal"));
++    track_condition->addLabel(_("Wet"));
++    track_condition->addLabel(_("Rainy"));
++    track_condition->setValue(static_cast<int>(
++        RealisticMode::sanitizeTrackCondition(UserConfigParams::m_track_condition)));
++
+     DynamicRibbonWidget* w2 = getWidget<DynamicRibbonWidget>("gamemode");
+     assert( w2 != NULL );
+     w2->clearItems();
+@@ -204,6 +222,20 @@ void RaceSetupScreen::eventCallback(Widget* widget, const std::string& name,
+     {
+         assignDifficulty();
+     }
++    else if (name == "drivingmode")
++    {
++        SpinnerWidget* spinner = dynamic_cast<SpinnerWidget*>(widget);
++        if (spinner != NULL)
++            UserConfigParams::m_driving_mode =
++                static_cast<int>(RealisticMode::sanitizeDrivingMode(spinner->getValue()));
++    }
++    else if (name == "trackcondition")
++    {
++        SpinnerWidget* spinner = dynamic_cast<SpinnerWidget*>(widget);
++        if (spinner != NULL)
++            UserConfigParams::m_track_condition =
++                static_cast<int>(RealisticMode::sanitizeTrackCondition(spinner->getValue()));
++    }
+     else if (name == "gamemode")
+     {
+         assignDifficulty();
+
+diff --git a/data/gui/screens/race_setup.stkgui b/data/gui/screens/race_setup.stkgui
+index 0000000..0000001 100644
+--- a/data/gui/screens/race_setup.stkgui
++++ b/data/gui/screens/race_setup.stkgui
+@@ -8,7 +8,7 @@
+         <tiny-header width="100%" text="Select a difficulty" align="center" text_align="left" />
+         <spacer height="10" width="25"/>
+-        <box width="100%" proportion="5" padding="10" layout="vertical-row">
++        <box width="100%" proportion="4" padding="10" layout="vertical-row">
+             <spacer height="15%" width="25"/>
+             <ribbon x="2%" y="15%" id="difficulty" height="70%" width="96%" align="center">
+                 <icon-button id="novice" width="128" height="128" icon="gui/icons/difficulty_easy.png"
+@@ -20,7 +20,21 @@
+                         I18N="Difficulty"  text="SuperTux"/>
+             </ribbon>
+         </box>
+-        <spacer height="2%" width="25"/>
++        <box width="100%" proportion="2" padding="6" layout="vertical-row">
++            <div width="100%" height="50%" layout="horizontal-row">
++                <label width="42%" height="100%" text="Driving mode" align="left"/>
++                <spinner id="drivingmode" width="58%" align="center"/>
++            </div>
++            <div width="100%" height="50%" layout="horizontal-row">
++                <label width="42%" height="100%" text="Track condition" align="left"/>
++                <spinner id="trackcondition" width="58%" align="center"/>
++            </div>
++        </box>
++        <spacer height="1%" width="25"/>
+ 
+         <tiny-header width="100%" text="Select a game mode" align="center" text_align="left" />
+@@ -23,7 +37,7 @@
+         <spacer height="1%" width="25"/>
+-        <box width="100%" proportion="8" padding="10" layout="vertical-row">
++        <box width="100%" proportion="7" padding="10" layout="vertical-row">
+             <spacer height="5%" width="25" />
+             <ribbon_grid id="gamemode" height="70%" width="95%" label_location="bottom" align="center"
+                                 child_width="96" child_height="96" />
