@@ -82,6 +82,15 @@ void* LoadVulkanDrivers(const char *path)
 """
 
 
+GRAPHICAL_RESTRICTIONS_FIXTURE = """<?xml version="1.0"?>
+<graphical-restrictions>
+  <card                           os="android"                     disable="TextureFormatBGRA8888"/>
+  <card                           os="android"                     disable="ColorBufferFloat"/>
+  <card                           os="android"                     disable="TextureCompressionS3TC"/>
+</graphical-restrictions>
+"""
+
+
 
 class PrepareAndroidTests(unittest.TestCase):
     def test_android_mk_removes_missing_adreno_libraries(self) -> None:
@@ -121,6 +130,16 @@ class PrepareAndroidTests(unittest.TestCase):
             self.assertEqual(result.count(guard), 2)
             self.assertIn('#include "adrenotools/driver.h"', result)
             self.assertNotIn("#ifdef __aarch64__", result)
+
+    def test_android_float_buffer_restriction_is_removed_but_other_rules_remain(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "graphical_restrictions.xml"
+            path.write_text(GRAPHICAL_RESTRICTIONS_FIXTURE, encoding="utf-8")
+            MODULE.patch_graphical_restrictions(path)
+            result = path.read_text(encoding="utf-8")
+            self.assertNotIn('disable="ColorBufferFloat"', result)
+            self.assertIn('disable="TextureFormatBGRA8888"', result)
+            self.assertIn('disable="TextureCompressionS3TC"', result)
 
     def test_launcher_icon_variants_are_configured(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
