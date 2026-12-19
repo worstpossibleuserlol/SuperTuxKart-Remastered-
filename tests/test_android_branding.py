@@ -33,8 +33,11 @@ class AndroidBrandingTests(unittest.TestCase):
         extract = script.index('tar -xJf "$DOWNLOAD_DIR/dependencies-android-src.tar.xz"')
         patch = script.index('prepare-upstream-android.py" --ensure-and-patch-sdl-vulkan')
         self.assertGreater(patch, extract)
+        self.assertIn('"$STK_ROOT/lib"', script[patch:patch + 250])
         prepare_script = (ROOT / "scripts" / "prepare-upstream-android.py").read_text(encoding="utf-8")
         self.assertIn('sdl_root / "src" / "video" / "android" / "SDL_androidvulkan.c"', prepare_script)
+        self.assertIn('SDL_COMMIT = "274c21f16d7786f46699dcbbad92a61751446495"', prepare_script)
+        self.assertIn('--filter=blob:none', prepare_script)
 
 
 if __name__ == "__main__":
