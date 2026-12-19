@@ -25,7 +25,7 @@ setup_repo() {
 
 setup_overlay() {
   local overlay="$TMP/overlay"
-  mkdir -p "$overlay/patches/realistic-driving-mode" "$overlay/assets/realistic" "$overlay/assets/karts/test-addon"
+  mkdir -p "$overlay/patches/realistic-driving-mode/include" "$overlay/assets/realistic" "$overlay/assets/karts/test-addon"
   cat > "$overlay/patches/realistic-driving-mode/series" <<'SERIES'
 # Test patch series
 0001-test.patch
@@ -38,6 +38,7 @@ diff --git a/src/example.txt b/src/example.txt
 -before
 +after
 PATCH
+  printf '#ifndef TEST_MODE_HELPER\n#define TEST_MODE_HELPER\n#endif\n' > "$overlay/patches/realistic-driving-mode/include/realistic_mode.hpp"
   printf '<test />\n' > "$overlay/assets/realistic/test.xml"
   printf 'addon\n' > "$overlay/assets/karts/test-addon/addon.txt"
   printf '%s' "$overlay"
@@ -51,9 +52,10 @@ OVERLAY="$(setup_overlay)"
 
 STK_EXPECTED_UPSTREAM_COMMIT="$EXPECTED" bash "$SCRIPT" "$UPSTREAM" "$OVERLAY" "$ASSETS"
 assert_file_contains "$UPSTREAM/src/example.txt" 'after'
+assert_file_contains "$UPSTREAM/src/race/realistic_mode.hpp" 'TEST_MODE_HELPER'
 assert_file_contains "$UPSTREAM/data/realistic/test.xml" '<test />'
 assert_file_contains "$ASSETS/karts/test-addon/addon.txt" 'addon'
-printf 'PASS: applies ordered patches and overlays XML/kart assets\n'
+printf 'PASS: applies ordered patches and overlays XML/kart assets plus mode helper\n'
 
 if STK_EXPECTED_UPSTREAM_COMMIT="$EXPECTED" bash "$SCRIPT" "$UPSTREAM" "$OVERLAY" "$ASSETS" >/dev/null 2>&1; then
   fail 'Expected a second application to reject a dirty/already-patched source tree'
