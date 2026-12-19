@@ -15,7 +15,6 @@ index 0000000..0000001 100644
      PARAM_PREFIX StringUserConfigParam m_default_kart
              PARAM_DEFAULT( StringUserConfigParam("tux", "kart",
                             "Kart to select by default (the last used kart)") );
-
 diff --git a/src/race/race_manager.hpp b/src/race/race_manager.hpp
 index 0000000..0000001 100644
 --- a/src/race/race_manager.hpp
@@ -28,17 +27,17 @@ index 0000000..0000001 100644
  #include "utils/vec3.hpp"
  #include "utils/types.hpp"
  
-@@ -306,6 +307,11 @@ private:
+@@ -306,5 +307,9 @@ private:
      /** The minor mode (race, time trial, ftl, battle mode). */
      MinorRaceModeType                m_minor_mode;
 +    /** Driving mode and condition captured for the active local race. */
 +    RealisticMode::DrivingMode       m_race_driving_mode;
 +    RealisticMode::TrackCondition    m_race_track_condition;
-+
++ 
      /** Stores remote kart information about all player karts. */
      std::vector<RemoteKartInfo>      m_player_karts;
      std::vector<std::string>         m_tracks;
-@@ -543,6 +549,14 @@ public:
+@@ -543,6 +547,16 @@ public:
      MajorRaceModeType getMajorMode() const { return m_major_mode; }
      // ----------------------------------------------------------------------------------------
      MinorRaceModeType getMinorMode() const { return m_minor_mode; }
@@ -55,7 +54,6 @@ index 0000000..0000001 100644
      // ----------------------------------------------------------------------------------------
      std::string getMinorModeName() const
      {
-
 diff --git a/src/race/race_manager.cpp b/src/race/race_manager.cpp
 index 0000000..0000001 100644
 --- a/src/race/race_manager.cpp
@@ -69,7 +67,7 @@ index 0000000..0000001 100644
      m_ai_superpower      = SUPERPOWER_NONE;
      m_track_number       = 0;
      m_coin_target        = 0;
-@@ -1174,6 +1176,21 @@ void RaceManager::startSingleRace(const std::string &track_ident,
+@@ -1174,6 +1176,22 @@ void RaceManager::startSingleRace(const std::string &track_ident,
  
      setMajorMode(RaceManager::MAJOR_MODE_SINGLE);
  
@@ -88,20 +86,19 @@ index 0000000..0000001 100644
 +    m_race_track_condition = is_networking
 +        ? RealisticMode::TrackCondition::NORMAL
 +        : RealisticMode::sanitizeTrackCondition(UserConfigParams::m_track_condition);
-+
++ 
      setCoinTarget( 0 ); // Might still be set from a previous challenge
- 
+     
      // if not in a network world, setup player karts
-
 diff --git a/src/states_screens/race_setup_screen.cpp b/src/states_screens/race_setup_screen.cpp
 index 0000000..0000001 100644
 --- a/src/states_screens/race_setup_screen.cpp
 +++ b/src/states_screens/race_setup_screen.cpp
-@@ -78,6 +78,24 @@ void RaceSetupScreen::init()
+@@ -78,7 +78,24 @@ void RaceSetupScreen::init()
      {
          w->setSelection( UserConfigParams::m_difficulty, PLAYER_ID_GAME_MASTER );
      }
- 
+  
 +    SpinnerWidget* driving_mode = getWidget<SpinnerWidget>("drivingmode");
 +    assert(driving_mode != NULL);
 +    driving_mode->clearLabels();
@@ -143,12 +140,11 @@ index 0000000..0000001 100644
      else if (name == "gamemode")
      {
          assignDifficulty();
-
 diff --git a/data/gui/screens/race_setup.stkgui b/data/gui/screens/race_setup.stkgui
 index 0000000..0000001 100644
 --- a/data/gui/screens/race_setup.stkgui
 +++ b/data/gui/screens/race_setup.stkgui
-@@ -8,7 +8,7 @@
+@@ -6,6 +6,6 @@
          <tiny-header width="100%" text="Select a difficulty" align="center" text_align="left" />
          <spacer height="10" width="25"/>
 -        <box width="100%" proportion="5" padding="10" layout="vertical-row">
@@ -156,7 +152,7 @@ index 0000000..0000001 100644
              <spacer height="15%" width="25"/>
              <ribbon x="2%" y="15%" id="difficulty" height="70%" width="96%" align="center">
                  <icon-button id="novice" width="128" height="128" icon="gui/icons/difficulty_easy.png"
-@@ -20,7 +20,21 @@
+@@ -14,6 +14,16 @@
                          I18N="Difficulty"  text="SuperTux"/>
              </ribbon>
          </box>
@@ -172,9 +168,9 @@ index 0000000..0000001 100644
 +            </div>
 +        </box>
 +        <spacer height="1%" width="25"/>
- 
++ 
          <tiny-header width="100%" text="Select a game mode" align="center" text_align="left" />
-@@ -23,7 +37,7 @@
+@@ -20,5 +30,5 @@
          <spacer height="1%" width="25"/>
 -        <box width="100%" proportion="8" padding="10" layout="vertical-row">
 +        <box width="100%" proportion="7" padding="10" layout="vertical-row">
