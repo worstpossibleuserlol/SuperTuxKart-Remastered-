@@ -239,6 +239,37 @@ def patch_android_visual_defaults(path: Path) -> None:
         raise RuntimeError("Android memory-scaled visual defaults were not installed")
     path.write_text(text, encoding="utf-8")
 
+def patch_android_vulkan_driver_probe(path: Path) -> None:
+    """Provide the SDL driver-probe hook when optional custom-driver injection is disabled.
+
+    This build intentionally uses Android's system Vulkan loader and removes
+    SDL's optional Adreno/Freedreno injection code. Upstream still references
+    the SDL hook from the ARM64 Vulkan feature probe, so define the matching
+    no-custom-driver result on Android ARM64 instead of leaving an unresolved
+    native symbol at link time.
+    """
+    text = path.read_text(encoding="utf-8")
+    declaration = 'extern "C" const char* Android_Custom_Vulkan_Driver_In_Use();'
+    if text.count(declaration) != 1:
+        raise RuntimeError(
+            "Unexpected Vulkan driver probe declaration; refusing an unsafe edit"
+        )
+
+    replacement = (
+        "#if defined(__ANDROID__) && defined(__aarch64__)\\n"
+        'extern "C" const char* Android_Custom_Vulkan_Driver_In_Use()\\n'
+        "{\\n"
+        "    // Custom Vulkan driver injection is disabled; SDL uses libvulkan.so.\\n"
+        "    return nullptr;\\n"
+        "}\\n"
+        "#else\\n"
+        + declaration + "\\n"
+        "#endif"
+    )
+    text = text.replace(declaration, replacement, 1)
+    path.write_text(text, encoding="utf-8")
+
+
 def patch_make_deps(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     text = replace_region_once(
@@ -298,6 +329,9 @@ def prepare(upstream_root: Path, icon_source: Path) -> None:
     patch_make_deps(android_dir / "make_deps.sh")
     patch_graphical_restrictions(upstream_root / "data" / "graphical_restrictions.xml")
     patch_android_visual_defaults(upstream_root / "src" / "main_android.cpp")
+    patch_android_vulkan_driver_probe(
+        upstream_root / "lib" / "graphics_engine" / "src" / "ge_vulkan_features.cpp"
+    )
 
     install_launcher_icon(android_dir, icon_source)
 
