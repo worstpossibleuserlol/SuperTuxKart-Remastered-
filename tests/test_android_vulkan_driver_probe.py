@@ -42,6 +42,19 @@ extern "C" const char* Android_Custom_Vulkan_Driver_In_Use()
         self.assertIn("return nullptr;", patched)
         self.assertIn("g_supports_multi_draw_indirect = false;", patched)
 
+    def test_build_script_applies_vulkan_probe_patch_after_dependency_extraction(self) -> None:
+        build_script = SCRIPT.parents[0] / "build-android.sh"
+        content = build_script.read_text(encoding="utf-8")
+        extract = content.index('tar -xJf "$DOWNLOAD_DIR/dependencies-android-src.tar.xz"')
+        sdl_patch = content.index('prepare-upstream-android.py" --ensure-and-patch-sdl-vulkan')
+        probe_patch = content.index('prepare-upstream-android.py" --patch-vulkan-driver-probe')
+        self.assertGreater(sdl_patch, extract)
+        self.assertGreater(probe_patch, sdl_patch)
+        self.assertIn(
+            '"$STK_ROOT/lib/graphics_engine/src/ge_vulkan_features.cpp"',
+            content[probe_patch:probe_patch + 300],
+        )
+
     def test_unexpected_upstream_source_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "ge_vulkan_features.cpp"

@@ -76,6 +76,10 @@ log "Ensuring pinned SDL source exists and disabling optional Adreno custom-driv
 python3 "$REPO_ROOT/scripts/prepare-upstream-android.py" --ensure-and-patch-sdl-vulkan \
   "$STK_ROOT/lib"
 
+log "Applying Android ARM64 system Vulkan probe fallback"
+python3 "$REPO_ROOT/scripts/prepare-upstream-android.py" --patch-vulkan-driver-probe \
+  "$STK_ROOT/lib/graphics_engine/src/ge_vulkan_features.cpp"
+
 log "Setting a unique app label and package ID"
 MAKE_SCRIPT="$ANDROID_DIR/make.sh"
 sed -i \

@@ -383,6 +383,14 @@ def main() -> int:
         print("Patched bundled SDL: optional Adreno custom-driver injection disabled.")
         return 0
 
+    if len(sys.argv) == 3 and sys.argv[1] == "--patch-vulkan-driver-probe":
+        source = Path(sys.argv[2]).resolve()
+        if not source.is_file():
+            raise RuntimeError(f"Vulkan driver probe source not found: {source}")
+        patch_android_vulkan_driver_probe(source)
+        print("Patched Android ARM64 Vulkan probe to use the system Vulkan loader.")
+        return 0
+
     if len(sys.argv) != 3:
         print(
             f"Usage: {Path(sys.argv[0]).name} <upstream-root> <launcher-icon.png> "
