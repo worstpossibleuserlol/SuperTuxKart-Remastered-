@@ -26,6 +26,14 @@ class AndroidBrandingTests(unittest.TestCase):
         self.assertIn("-transparent white -resize 72%", script)
         self.assertIn('cmp -s "$ICON_SOURCE" "$ANDROID_DIR/icon-dbg.png"', script)
 
+    def test_android_asset_pipeline_preserves_higher_resolution_textures(self):
+        script = BUILD_SCRIPT.read_text(encoding="utf-8")
+        self.assertIn('export TEXTURE_SIZE="${TEXTURE_SIZE:-2048}"', script)
+        self.assertIn('export JPEG_QUALITY="${JPEG_QUALITY:-92}"', script)
+        self.assertIn('export PNG_QUALITY="${PNG_QUALITY:-98}"', script)
+        self.assertIn('export PNGQUANT_QUALITY="${PNGQUANT_QUALITY:-95}"', script)
+        self.assertIn('export DECREASE_QUALITY="${DECREASE_QUALITY:-1}"', script)
+
     def test_optional_adreno_driver_is_disabled_without_fetching_unused_sources(self):
         script = BUILD_SCRIPT.read_text(encoding="utf-8")
         self.assertNotIn("ADRENOTOOLS_COMMIT", script)
