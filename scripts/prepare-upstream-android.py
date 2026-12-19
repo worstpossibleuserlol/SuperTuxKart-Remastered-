@@ -133,6 +133,63 @@ def patch_graphical_restrictions(path: Path) -> None:
     ):
         raise RuntimeError("An Android ColorBufferFloat restriction remains after editing")
     path.write_text(text, encoding="utf-8")
+
+def patch_android_visual_defaults(path: Path) -> None:
+    """Select safe first-run visual defaults by physical system RAM.
+
+    These are one-time defaults; the player's saved graphics choices remain
+    authoritative on later launches. High-memory Android devices get 1K
+    textures, shadows, SSAO and bloom. Lower-memory devices keep conservative
+    texture and post-processing settings.
+    """
+    text = path.read_text(encoding="utf-8")
+    old = (
+        "    // Set smaller texture size to avoid high RAM usage\n"
+        "    UserConfigParams::m_max_texture_size = 256;\n"
+        "    UserConfigParams::m_high_definition_textures = false;\n"
+        "    \n"
+        "    // Enable advanced lighting only for android >= 8\n"
+        "#ifdef ANDROID\n"
+        "    UserConfigParams::m_dynamic_lights = (SDL_GetAndroidSDKVersion() >= 26);\n"
+        "#endif\n"
+        "\n"
+        "    // Disable light scattering for better performance\n"
+        "    UserConfigParams::m_light_scatter = false;\n"
+    )
+    new = (
+        "    // Choose visual defaults from physical RAM; saved user settings win later.\n"
+        "#ifdef ANDROID\n"
+        "    const int system_ram_mb = SDL_GetSystemRAM();\n"
+        "    const bool high_memory_device = system_ram_mb >= 6144;\n"
+        "    const bool medium_memory_device = system_ram_mb >= 4096;\n"
+        "    UserConfigParams::m_max_texture_size = high_memory_device ? 1024 :\n"
+        "        (medium_memory_device ? 512 : 256);\n"
+        "    UserConfigParams::m_high_definition_textures = high_memory_device ? 1 : 0;\n"
+        "    UserConfigParams::m_dynamic_lights = (SDL_GetAndroidSDKVersion() >= 26);\n"
+        "    if (high_memory_device)\n"
+        "    {\n"
+        "        UserConfigParams::m_shadows_resolution = 1024;\n"
+        "        UserConfigParams::m_ssao = true;\n"
+        "        UserConfigParams::m_bloom = true;\n"
+        "    }\n"
+        "#else\n"
+        "    UserConfigParams::m_max_texture_size = 256;\n"
+        "    UserConfigParams::m_high_definition_textures = false;\n"
+        "#endif\n"
+        "\n"
+        "    // Disable light scattering for better performance\n"
+        "    UserConfigParams::m_light_scatter = false;\n"
+    )
+    if text.count(old) != 1:
+        raise RuntimeError(
+            "Unexpected Android mobile visual defaults; refusing an unsafe edit"
+        )
+    text = text.replace(old, new, 1)
+    if "SDL_GetSystemRAM()" not in text or "m_shadows_resolution = 1024;" not in text:
+        raise RuntimeError("Android high-memory visual defaults were not installed")
+    path.write_text(text, encoding="utf-8")
+
+
 def patch_make_deps(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     text = replace_region_once(
@@ -191,6 +248,7 @@ def prepare(upstream_root: Path, icon_source: Path) -> None:
     patch_android_mk(android_dir / "Android.mk")
     patch_make_deps(android_dir / "make_deps.sh")
     patch_graphical_restrictions(upstream_root / "data" / "graphical_restrictions.xml")
+    patch_android_visual_defaults(upstream_root / "src" / "main_android.cpp")
 
     sdl_vulkan = (
         upstream_root / "lib" / "sdl2" / "src" / "video" / "android"
