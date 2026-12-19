@@ -180,6 +180,14 @@ class PrepareAndroidTests(unittest.TestCase):
             self.assertIn("m_bloom = true", result)
             self.assertIn("m_multitouch_draw_gui = true", result)
 
+    def test_sdl_patch_runs_after_dependency_sources_are_extracted(self) -> None:
+        build_script = SCRIPT.parents[1] / "build-android.sh"
+        content = build_script.read_text(encoding="utf-8")
+        extract = content.index('tar -xJf "$DOWNLOAD_DIR/dependencies-android-src.tar.xz"')
+        patch = content.index('prepare-upstream-android.py" --patch-sdl-vulkan')
+        self.assertGreater(patch, extract)
+        self.assertIn('SDL_androidvulkan.c"', content[patch:patch + 300])
+
     def test_launcher_icon_variants_are_configured(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             android = Path(tmp)
