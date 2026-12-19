@@ -187,12 +187,11 @@ def patch_graphical_restrictions(path: Path) -> None:
     path.write_text(text, encoding="utf-8")
 
 def patch_android_visual_defaults(path: Path) -> None:
-    """Select safe first-run visual defaults by physical system RAM.
+    """Select realistic, memory-scaled first-run visual defaults for Android.
 
-    These are one-time defaults; the player's saved graphics choices remain
-    authoritative on later launches. High-memory Android devices get 1K
-    textures, shadows, SSAO and bloom. Lower-memory devices keep conservative
-    texture and post-processing settings.
+    High-memory devices enable the renderer's PBR path, specular IBL, SSR,
+    ambient occlusion, bloom, MLAA, higher geometry detail and anisotropic
+    filtering. Saved player settings remain authoritative on later launches.
     """
     text = path.read_text(encoding="utf-8")
     replacement = (
@@ -209,6 +208,8 @@ def patch_android_visual_defaults(path: Path) -> None:
         "    UserConfigParams::m_geometry_level = high_memory_device ? 4 :\n"
         "        (medium_memory_device ? 3 : 2);\n"
         "    UserConfigParams::m_dynamic_lights = (SDL_GetAndroidSDKVersion() >= 26);\n"
+        "    UserConfigParams::m_degraded_IBL = !high_memory_device;\n"
+        "    UserConfigParams::m_ssr = high_memory_device;\n"
         "    UserConfigParams::m_shadows_resolution = high_memory_device ? 1024 :\n"
         "        (medium_memory_device ? 512 : 0);\n"
         "    UserConfigParams::m_ssao = high_memory_device;\n"
