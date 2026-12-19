@@ -92,7 +92,7 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 
 **Files:**
 - Create: `patches/realistic-driving-mode/series`
-- Create: complete patch files listed in `patches/realistic-driving-mode/series`
+- Create: `patches/realistic-driving-mode/series` — ordered patch manifest; Tasks 2-5 add the listed patch files
 - Create: `scripts/apply-upstream-patches.sh`
 - Create: `scripts/validate-realistic-content.py`
 - Create: `tests/test_validate_realistic_content.py`
@@ -267,6 +267,11 @@ Upstream `sources.cmake` uses `file(GLOB_RECURSE ... "src/*.cpp")`, so any addit
 - [ ] **Step 9: Commit Task 7** with the report and verified documentation updates.
 
 ---
+
+## Task 1 execution notes
+
+- **Ruling:** The repository is an integration/build wrapper, not a local upstream checkout. A direct local Git clone was blocked by this environment's DNS/network access, so implementation is committed through the connected GitHub branch and verified with local fixtures plus GitHub Actions. The actual upstream source is cloned and pinned by the Android CI script.
+- **Ruling:** `--allow-missing` is temporary while the three Realistic XML manifests have not yet been populated from the audited upstream assets. It skips only when all three manifests are absent; a partial or malformed manifest set still fails. Task 6 must populate the real 42/8 manifests, after which Task 7 removes `--allow-missing`.
 
 ## Execution Order
 
