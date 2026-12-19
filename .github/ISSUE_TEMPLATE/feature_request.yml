@@ -1,0 +1,38 @@
+name: Feature request
+description: Suggest a focused improvement for the remaster.
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the user-facing problem or limitation.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Explain the feature and how it should behave.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Android build
+        - Graphics / renderer
+        - Karts / characters
+        - Tracks / environments
+        - Weather / effects
+        - Performance / stability
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: tradeoffs
+    attributes:
+      label: Performance or compatibility considerations
+      description: Mention possible memory, GPU, storage or device impacts.
