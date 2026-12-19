@@ -232,7 +232,13 @@ def patch_android_visual_defaults(path: Path) -> None:
         replacement,
         "Android mobile visual defaults",
     )
-    if "SDL_GetSystemRAM()" not in text or "m_shadows_resolution = 1024;" not in text:
+    required_defaults = (
+        "SDL_GetSystemRAM()",
+        "m_shadows_resolution = high_memory_device ? 1024",
+        "m_degraded_IBL = !high_memory_device",
+        "m_ssr = high_memory_device",
+    )
+    if any(required not in text for required in required_defaults):
         raise RuntimeError("Android high-memory visual defaults were not installed")
     path.write_text(text, encoding="utf-8")
 
