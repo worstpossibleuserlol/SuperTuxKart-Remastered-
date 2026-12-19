@@ -84,19 +84,28 @@ def patch_sdl_android_vulkan(path: Path) -> None:
 
 
 def patch_graphical_restrictions(path: Path) -> None:
-    """Let Android enable SSAO only when the active GLES driver exposes the extension."""
+    """Allow float color buffers only when the runtime GL extension check succeeds.
+
+    CentralVideoSettings checks GL_EXT_color_buffer_float before enabling this
+    capability and the renderer falls back to RGBA8 otherwise. The upstream
+    Android-wide XML rule was therefore unnecessarily disabling supported GPUs.
+    """
     text = path.read_text(encoding="utf-8")
-    disabled_rule = '  <card                           os="android"                     disable="ColorBufferFloat"/>'
-    count = text.count(disabled_rule)
+    pattern = re.compile(
+        r'(?m)^[ \\t]*<card[ \\t]+os="android"[ \\t]+'
+        r'disable="ColorBufferFloat"[ \\t]*/>[ \\t]*(?:\\r?\\n|$)'
+    )
+    text, count = pattern.subn("", text)
     if count != 1:
         raise RuntimeError(
             "Expected exactly one Android ColorBufferFloat restriction; refusing an unsafe edit"
         )
-    text = text.replace(disabled_rule + "\\n", "", 1)
-    if disabled_rule in text:
-        raise RuntimeError("Android ColorBufferFloat restriction was not removed")
+    if re.search(
+        r'<card\\b[^>]*\\bos="android"[^>]*\\bdisable="[^"]*\\bColorBufferFloat\\b',
+        text,
+    ):
+        raise RuntimeError("An Android ColorBufferFloat restriction remains after editing")
     path.write_text(text, encoding="utf-8")
-
 
 def patch_make_deps(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
