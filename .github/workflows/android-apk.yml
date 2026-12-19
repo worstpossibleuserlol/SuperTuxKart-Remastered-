@@ -9,6 +9,13 @@ on:
       - "graphics/**"
       - "content/**"
       - "qa/**"
+      - "weather/**"
+      - "vehicles/**"
+      - "characters/**"
+      - "tracks/**"
+      - "gameplay/**"
+      - "mobile/**"
+      - "performance/**"
     paths:
       - ".github/workflows/android-apk.yml"
       - "scripts/**"
