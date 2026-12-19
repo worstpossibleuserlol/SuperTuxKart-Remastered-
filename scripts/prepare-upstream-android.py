@@ -83,6 +83,58 @@ def patch_sdl_android_vulkan(path: Path) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+SDL_REPOSITORY = "https://github.com/supertuxkart/SDL.git"
+# Exact SDL submodule revision pinned by the official SuperTuxKart 1.5 dependencies.
+SDL_COMMIT = "274c21f16d7786f46699dcbbad92a61751446495"
+
+
+def ensure_sdl_android_vulkan(lib_root: Path) -> Path:
+    """Ensure the pinned SDL source exists at the path expected by Android.mk.
+
+    Recover from dependency archives that omit the SDL submodule by fetching
+    the exact official submodule revision, never a moving branch.
+    """
+    lib_root.mkdir(parents=True, exist_ok=True)
+    sdl_root = lib_root / "sdl2"
+    source = sdl_root / "src" / "video" / "android" / "SDL_androidvulkan.c"
+    if source.is_file():
+        return source
+
+    staging = lib_root / ".sdl2-remastered-staging"
+    if staging.exists():
+        shutil.rmtree(staging)
+
+    subprocess.run(
+        ["git", "clone", "--filter=blob:none", "--no-checkout",
+         SDL_REPOSITORY, str(staging)],
+        check=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(staging), "checkout", "--detach", SDL_COMMIT],
+        check=True,
+    )
+    actual_commit = subprocess.run(
+        ["git", "-C", str(staging), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    if actual_commit != SDL_COMMIT:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise RuntimeError(
+            f"SDL checkout resolved to {actual_commit}, expected pinned {SDL_COMMIT}"
+        )
+
+    staged_source = staging / "src" / "video" / "android" / "SDL_androidvulkan.c"
+    if not staged_source.is_file():
+        shutil.rmtree(staging, ignore_errors=True)
+        raise RuntimeError("Pinned SDL checkout is missing SDL_androidvulkan.c")
+
+    # Replace only the incomplete SDL dependency directory; leave other libs alone.
+    if sdl_root.exists():
+        shutil.rmtree(sdl_root)
+    shutil.move(str(staging), str(sdl_root))
+    return source
+
+
 def patch_graphical_restrictions(path: Path) -> None:
     """Allow float buffers only where CentralVideoSettings detects GL support.
 
@@ -152,13 +204,17 @@ def patch_android_visual_defaults(path: Path) -> None:
         "    UserConfigParams::m_max_texture_size = high_memory_device ? 1024 :\n"
         "        (medium_memory_device ? 512 : 256);\n"
         "    UserConfigParams::m_high_definition_textures = high_memory_device ? 1 : 0;\n"
+        "    UserConfigParams::m_anisotropic = high_memory_device ? 16 :\n"
+        "        (medium_memory_device ? 4 : 2);\n"
+        "    UserConfigParams::m_geometry_level = high_memory_device ? 4 :\n"
+        "        (medium_memory_device ? 3 : 2);\n"
         "    UserConfigParams::m_dynamic_lights = (SDL_GetAndroidSDKVersion() >= 26);\n"
-        "    if (high_memory_device)\n"
-        "    {\n"
-        "        UserConfigParams::m_shadows_resolution = 1024;\n"
-        "        UserConfigParams::m_ssao = true;\n"
-        "        UserConfigParams::m_bloom = true;\n"
-        "    }\n"
+        "    UserConfigParams::m_shadows_resolution = high_memory_device ? 1024 :\n"
+        "        (medium_memory_device ? 512 : 0);\n"
+        "    UserConfigParams::m_ssao = high_memory_device;\n"
+        "    UserConfigParams::m_bloom = high_memory_device;\n"
+        "    UserConfigParams::m_glow = high_memory_device;\n"
+        "    UserConfigParams::m_mlaa = high_memory_device;\n"
         "#else\n"
         "    UserConfigParams::m_max_texture_size = 256;\n"
         "    UserConfigParams::m_high_definition_textures = false;\n"
@@ -243,6 +299,13 @@ def prepare(upstream_root: Path, icon_source: Path) -> None:
 
 
 def main() -> int:
+    if (len(sys.argv) == 3 and sys.argv[1] == "--ensure-and-patch-sdl-vulkan"):
+        lib_root = Path(sys.argv[2]).resolve()
+        sdl_vulkan = ensure_sdl_android_vulkan(lib_root)
+        patch_sdl_android_vulkan(sdl_vulkan)
+        print(f"Patched pinned SDL source at {sdl_vulkan}: optional Adreno injection disabled.")
+        return 0
+
     if len(sys.argv) == 3 and sys.argv[1] == "--patch-sdl-vulkan":
         sdl_vulkan = Path(sys.argv[2]).resolve()
         if not sdl_vulkan.is_file():
@@ -254,7 +317,7 @@ def main() -> int:
     if len(sys.argv) != 3:
         print(
             f"Usage: {Path(sys.argv[0]).name} <upstream-root> <launcher-icon.png> "
-            "OR --patch-sdl-vulkan <SDL_androidvulkan.c>",
+            "OR --ensure-and-patch-sdl-vulkan <lib-root> OR --patch-sdl-vulkan <SDL_androidvulkan.c>",
             file=sys.stderr,
         )
         return 2
