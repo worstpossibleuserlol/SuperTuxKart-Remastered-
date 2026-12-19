@@ -100,3 +100,16 @@ All items above are **planned**. Each must receive implementation tests and Andr
 ## Visual quality direction
 
 The reference is premium racing-game presentation: detailed vehicle materials, convincing road surfaces, layered scenery, controlled sunlight, soft shadows, reflective wet roads and atmospheric weather. The practical Android implementation should use supported GLES/mobile techniques, LOD, mipmaps, streaming and quality tiers. Do not assume ray tracing, PC-only upscalers or desktop renderer features are available on the target Mali GPU.
+
+
+## Realistic driving mode — approved scope
+
+- [ ] Keep the original Arcade handling as the default selectable mode.
+- [ ] Add the optional Bullet-based Realistic mode for local races.
+- [ ] Support exactly 42 playable kart entries with individually validated physics profiles.
+- [ ] Curate exactly 8 tracks for Realistic mode and leave Arcade's existing track list unchanged.
+- [ ] Add the selectable Normal (dry), Wet (wet surface without active rainfall) and Rainy (active rain with accumulating wetness) conditions on all 8 tracks.
+- [ ] Add per-wheel surface identity, progressive combined tire grip, suspension/weight transfer, configurable drivetrain/brakes and optional ABS/traction control.
+- [ ] Validate all 24 track-condition combinations and all 42 kart profiles before physical-device release testing.
+
+**Status:** design approved; implementation plan is saved on `physics/realistic-driving-mode`. No physics code or APK for this feature has been implemented yet.
