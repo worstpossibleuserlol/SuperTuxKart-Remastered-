@@ -83,6 +83,21 @@ def patch_sdl_android_vulkan(path: Path) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def patch_graphical_restrictions(path: Path) -> None:
+    """Let Android enable SSAO only when the active GLES driver exposes the extension."""
+    text = path.read_text(encoding="utf-8")
+    disabled_rule = '  <card                           os="android"                     disable="ColorBufferFloat"/>'
+    count = text.count(disabled_rule)
+    if count != 1:
+        raise RuntimeError(
+            "Expected exactly one Android ColorBufferFloat restriction; refusing an unsafe edit"
+        )
+    text = text.replace(disabled_rule + "\\n", "", 1)
+    if disabled_rule in text:
+        raise RuntimeError("Android ColorBufferFloat restriction was not removed")
+    path.write_text(text, encoding="utf-8")
+
+
 def patch_make_deps(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     text = replace_region_once(
@@ -140,6 +155,7 @@ def prepare(upstream_root: Path, icon_source: Path) -> None:
         raise RuntimeError(f"Pinned upstream Android build files not found under {android_dir}")
     patch_android_mk(android_dir / "Android.mk")
     patch_make_deps(android_dir / "make_deps.sh")
+    patch_graphical_restrictions(upstream_root / "data" / "graphical_restrictions.xml")
 
     sdl_vulkan = (
         upstream_root / "lib" / "sdl2" / "src" / "video" / "android"
