@@ -270,6 +270,36 @@ def patch_android_vulkan_driver_probe(path: Path) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def patch_asset_audio_conversion(path: Path) -> None:
+    """Bound Android OGG downsampling time without damaging source audio.
+
+    Some long ambient loops take disproportionately long to decode on CI.
+    If decoding exceeds the timeout, keep the original, already-valid OGG and
+    continue asset generation. This affects only optional size optimization.
+    """
+    text = path.read_text(encoding="utf-8")
+    original = '    oggdec "$FILE" -o tmp.wav\n'
+    if text.count(original) != 1:
+        raise RuntimeError(
+            "Unexpected generate_assets.sh OGG decoder command; refusing an unsafe edit"
+        )
+
+    replacement = (
+        "    # Bound optional audio optimization; preserve the source OGG on timeout.\\n"
+        "    if command -v timeout >/dev/null 2>&1; then\\n"
+        '        if ! timeout "\${STK_OGG_DECODE_TIMEOUT:-45}s" oggdec "$FILE" -o tmp.wav; then\\n'
+        '            echo "  Keeping original OGG (decode timed out or failed): $FILE"\\n'
+        "            rm -f tmp.wav tmp.ogg\\n"
+        "            return 0\\n"
+        "        fi\\n"
+        "    else\\n"
+        '        oggdec "$FILE" -o tmp.wav\\n'
+        "    fi\\n"
+    )
+    text = text.replace(original, replacement, 1)
+    path.write_text(text, encoding="utf-8")
+
+
 def patch_make_deps(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     text = replace_region_once(
@@ -329,6 +359,7 @@ def prepare(upstream_root: Path, icon_source: Path) -> None:
     patch_make_deps(android_dir / "make_deps.sh")
     patch_graphical_restrictions(upstream_root / "data" / "graphical_restrictions.xml")
     patch_android_visual_defaults(upstream_root / "src" / "main_android.cpp")
+    patch_asset_audio_conversion(android_dir / "generate_assets.sh")
     patch_android_vulkan_driver_probe(
         upstream_root / "lib" / "graphics_engine" / "src" / "ge_vulkan_features.cpp"
     )
