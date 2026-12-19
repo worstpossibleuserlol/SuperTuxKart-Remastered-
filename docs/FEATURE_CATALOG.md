@@ -162,3 +162,14 @@ This catalog describes the planned feature work for SuperTuxKart Remastered. The
 - Use mipmaps, scene-based asset loading and LOD; a large APK does not justify loading all assets into GPU memory.
 - Measure sustained performance, memory and heat on physical Android devices. Targets are not results.
 - Keep feature status honest: planned, in progress, implemented, or verified on device.
+
+
+## Driving simulation
+
+### 19. Realistic driving mode
+
+**Branch:** `physics/realistic-driving-mode`
+
+**Purpose:** Add an optional Bullet-based realistic driving profile while preserving the original Arcade mode. The approved release scope is 42 playable karts and 8 curated tracks, with selectable Normal (dry), Wet (already wet without active rainfall) and Rainy (active rain with accumulating wetness) conditions.
+
+**Acceptance:** All 42 kart entries resolve to validated physics profiles; all 8 tracks launch under all three conditions; per-wheel grip responds to actual surface material and wetness; Arcade remains the default and retains its original handling. See the [approved design](https://github.com/worstpossibleuserlol/SuperTuxKart-Remastered-/blob/physics/realistic-driving-mode/docs/superpowers/specs/2026-12-19-realistic-driving-mode-design.md) and [implementation plan](https://github.com/worstpossibleuserlol/SuperTuxKart-Remastered-/blob/physics/realistic-driving-mode/docs/superpowers/plans/2026-12-19-realistic-driving-mode.md).
