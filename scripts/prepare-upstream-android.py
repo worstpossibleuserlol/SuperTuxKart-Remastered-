@@ -207,6 +207,7 @@ def patch_android_visual_defaults(path: Path) -> None:
         "        (medium_memory_device ? 4 : 2);\n"
         "    UserConfigParams::m_geometry_level = high_memory_device ? 4 :\n"
         "        (medium_memory_device ? 3 : 2);\n"
+        "    UserConfigParams::m_render_driver = high_memory_device ? \"vulkan\" : \"opengl\";\n"
         "    UserConfigParams::m_dynamic_lights = (SDL_GetAndroidSDKVersion() >= 26);\n"
         "    UserConfigParams::m_degraded_IBL = !high_memory_device;\n"
         "    UserConfigParams::m_ssr = high_memory_device;\n"
