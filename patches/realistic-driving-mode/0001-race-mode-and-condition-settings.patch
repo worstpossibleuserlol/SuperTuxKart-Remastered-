@@ -23,13 +23,13 @@ index 0000000..0000001 100644
 +#include "race/realistic_mode.hpp"
  #include "utils/vec3.hpp"
  #include "utils/types.hpp"
-@@ -307,1 +307,5 @@ private:
+@@ -307,1 +308,5 @@ private:
      MinorRaceModeType                m_minor_mode;
 +    /** Driving mode and condition captured for the active local race. */
 +    RealisticMode::DrivingMode       m_race_driving_mode;
 +    RealisticMode::TrackCondition    m_race_track_condition;
 +
-@@ -560,1 +560,11 @@ public:
+@@ -560,1 +565,11 @@ public:
      MinorRaceModeType getMinorMode() const { return m_minor_mode; }
 +    // ----------------------------------------------------------------------------------------
 +    /** Returns the driving mode captured when the current race was started. */
@@ -104,7 +104,7 @@ index 0000000..0000001 100644
      DynamicRibbonWidget* w2 = getWidget<DynamicRibbonWidget>("gamemode");
      assert( w2 != NULL );
      w2->clearItems();
-@@ -204,6 +222,20 @@ void RaceSetupScreen::eventCallback(Widget* widget, const std::string& name,
+@@ -204,6 +221,20 @@ void RaceSetupScreen::eventCallback(Widget* widget, const std::string& name,
      {
          assignDifficulty();
      }
@@ -132,7 +132,7 @@ index 0000000..0000001 100644
 @@ -9,1 +9,1 @@
 -        <box width="100%" proportion="5" padding="10" layout="vertical-row">
 +        <box width="100%" proportion="4" padding="10" layout="vertical-row">
-@@ -22,4 +22,14 @@
+@@ -21,4 +21,14 @@
          </box>
 -        <spacer height="2%" width="25"/>
 +        <box width="100%" proportion="2" padding="6" layout="vertical-row">
