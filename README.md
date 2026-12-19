@@ -36,9 +36,14 @@ This repository is the project integration and build layer. It fetches pinned up
 | Weather | sunny, cloudy, fog, drizzle, rain, storms and track-appropriate snow |
 | Water | improved surface response, reflections, waves and shorelines |
 | Content | original additional karts and other properly licensed additions |
-| Performance | LOD, sensible texture sizes, asset streaming and profiling on real devices |
+| Performance | LOD, sensible texture sizes, scene-based asset streaming, dynamic resolution and device profiling |
+| Gameplay | time-trial ghosts, custom race events, replay/photo mode and better mobile controls |
 
-The visual direction is cinematic and detailed, but the renderer must remain compatible with the Android graphics path. Desktop-only features such as NVIDIA DLSS are not assumed to be available on Mali hardware.
+The visual target is a sleek, high-detail racing presentation inspired by premium racing games: convincing vehicle paint and glass, detailed road materials, rich scenery, natural sunlight, soft shadows, reflective wet surfaces and atmospheric weather. The kart-racing identity and original character designs stay recognizable. This is a visual direction, not a promise of console-level photorealism: the Android renderer must remain compatible with the Mali GPU, and desktop-only features such as NVIDIA DLSS are not assumed to be available.
+
+## planned gameplay features
+
+Beyond the graphics work, the feature plan includes personal-best ghost laps, custom race settings, lightweight race replays with a free camera, a photo mode, and movable/resizable touch controls with controller support. These are planned additions, not features already present in the current baseline. The full scope and acceptance checks are in [the feature catalog](docs/FEATURE_CATALOG.md).
 
 ## Android target
 
