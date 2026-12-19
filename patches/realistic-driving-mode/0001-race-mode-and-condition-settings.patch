@@ -67,7 +67,12 @@ index 0000000..0000001 100644
      m_ai_superpower      = SUPERPOWER_NONE;
      m_track_number       = 0;
      m_coin_target        = 0;
-@@ -1174,6 +1176,22 @@ void RaceManager::startSingleRace(const std::string &track_ident,
+@@ -1113,2 +1115,4 @@ void RaceManager::startGP(const GrandPrixData &gp, bool from_overworld,
+     setMajorMode(RaceManager::MAJOR_MODE_GRAND_PRIX);
++    m_race_driving_mode = RealisticMode::DrivingMode::ARCADE;
++    m_race_track_condition = RealisticMode::TrackCondition::NORMAL;
+     startNew(from_overworld);
+@@ -1155,6 +1159,22 @@ void RaceManager::startSingleRace(const std::string &track_ident,
  
      setMajorMode(RaceManager::MAJOR_MODE_SINGLE);
  
@@ -90,6 +95,11 @@ index 0000000..0000001 100644
      setCoinTarget( 0 ); // Might still be set from a previous challenge
      
      // if not in a network world, setup player karts
+@@ -1187,2 +1207,4 @@ void RaceManager::startWatchingReplay(const std::string &track_ident,
+     setMajorMode(RaceManager::MAJOR_MODE_SINGLE);
++    m_race_driving_mode = RealisticMode::DrivingMode::ARCADE;
++    m_race_track_condition = RealisticMode::TrackCondition::NORMAL;
+     setCoinTarget(0);
 diff --git a/src/states_screens/race_setup_screen.cpp b/src/states_screens/race_setup_screen.cpp
 index 0000000..0000001 100644
 --- a/src/states_screens/race_setup_screen.cpp
