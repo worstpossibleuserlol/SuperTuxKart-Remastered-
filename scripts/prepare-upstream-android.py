@@ -285,16 +285,16 @@ def patch_asset_audio_conversion(path: Path) -> None:
         )
 
     replacement = (
-        "    # Bound optional audio optimization; preserve the source OGG on timeout.\\n"
-        "    if command -v timeout >/dev/null 2>&1; then\\n"
-        '        if ! timeout "\${STK_OGG_DECODE_TIMEOUT:-45}s" oggdec "$FILE" -o tmp.wav; then\\n'
-        '            echo "  Keeping original OGG (decode timed out or failed): $FILE"\\n'
-        "            rm -f tmp.wav tmp.ogg\\n"
-        "            return 0\\n"
-        "        fi\\n"
-        "    else\\n"
-        '        oggdec "$FILE" -o tmp.wav\\n'
-        "    fi\\n"
+        "    # Bound optional audio optimization; preserve the source OGG on timeout.\n"
+        "    if command -v timeout >/dev/null 2>&1; then\n"
+        '        if ! timeout 45s oggdec "$FILE" -o tmp.wav; then\n'
+        '            echo "  Keeping original OGG (decode timed out or failed): $FILE"\n'
+        "            rm -f tmp.wav tmp.ogg\n"
+        "            return 0\n"
+        "        fi\n"
+        "    else\n"
+        '        oggdec "$FILE" -o tmp.wav\n'
+        "    fi\n"
     )
     text = text.replace(original, replacement, 1)
     path.write_text(text, encoding="utf-8")
