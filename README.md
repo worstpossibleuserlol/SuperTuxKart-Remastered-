@@ -91,7 +91,10 @@ The project will not claim a feature is finished until it is implemented and tes
 ├── docs/
 │   ├── BRANCH_STRATEGY.md
 │   ├── BUILDING_ANDROID.md
-│   └── ROADMAP.md
+│   ├── FEATURE_CATALOG.md
+│   ├── ROADMAP.md
+│   └── features/
+│       └── README.md           # links to the 18 branch-specific briefs
 ├── scripts/
 │   └── build-android.sh        # reproducible upstream Android build
 ├── CONTRIBUTING.md
@@ -101,15 +104,17 @@ The project will not claim a feature is finished until it is implemented and tes
 
 ## branch strategy
 
-- `main` — stable project integration and documented build state.
-- `develop` — integration branch for work in progress.
-- `build/android-ci` — Android build and packaging changes.
-- `graphics/mobile-renderer` — renderer and visual-quality work.
-- `content/karts-tracks` — kart, character and track content.
-- `qa/device-profiling` — device testing, performance and regression work.
-- `docs/project-documentation` — project documentation and repository presentation.
+The repository keeps 7 foundation branches and adds **18 focused feature branches**. The new branches cover rendering, weather, karts, characters, track scenery, gameplay tools, mobile controls and performance. Each feature branch contains its own brief with scope and acceptance criteria.
 
-Details and merge expectations are in [Branch Strategy](docs/BRANCH_STRATEGY.md).
+- `main` — stable project integration and documented build state.
+- `develop` — shared integration branch for completed feature work.
+- `build/android-ci` — Android build and packaging.
+- `graphics/mobile-renderer` — renderer integration and graphics coordination.
+- `content/karts-tracks` — integration of kart, character and track assets.
+- `qa/device-profiling` — device testing, performance and regression work.
+- `docs/project-documentation` — project documentation and repository maintenance.
+
+See [all 25 branch responsibilities](docs/BRANCH_STRATEGY.md), the [feature catalog](docs/FEATURE_CATALOG.md), and the [feature brief index](docs/features/README.md).
 
 ## important links
 
