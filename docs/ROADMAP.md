@@ -74,7 +74,7 @@ This roadmap separates work that is planned from work that has been implemented 
 
 ## Current Android visual preset work
 
-The Android build now installs a first-run, memory-scaled quality profile. On devices reporting at least 6 GB of system RAM, it enables the engine's dynamic-light/PBR path when the Android API supports it, full specular image-based lighting, screen-space reflections, SSAO, bloom, glow, MLAA, 16x anisotropic filtering, geometry level 4, high-definition textures, and 1024 shadow maps. The 4–6 GB tier uses reduced geometry, 4x anisotropic filtering and 512 shadow maps; lower-memory devices keep conservative settings.
+The Android build now installs a first-run, memory-scaled quality profile. On devices reporting at least 6 GB of system RAM, it prefers the Vulkan renderer (the upstream device-creation path falls back to the default OpenGL renderer if Vulkan cannot initialize). Vulkan enables the engine's dynamic-light/PBR path when the Android API supports it, alongside full specular image-based lighting, screen-space reflections, SSAO, bloom, glow, MLAA, 16x anisotropic filtering, geometry level 4, high-definition textures, and 1024 shadow maps. The 4–6 GB tier uses reduced geometry, 4x anisotropic filtering and 512 shadow maps; lower-memory devices keep conservative settings.
 
 These are renderer settings, not a completed asset remake. Forza Horizon 6 is a visual direction only: the project must still build original vehicle/track materials and scenery, prove the changes on the target Mali device, and measure frame pacing, memory and temperature. Ray tracing and proprietary Forza assets are not assumed or copied.
 
