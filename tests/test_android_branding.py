@@ -26,11 +26,14 @@ class AndroidBrandingTests(unittest.TestCase):
         self.assertIn("-transparent white -resize 72%", script)
         self.assertIn('cmp -s "$ICON_SOURCE" "$ANDROID_DIR/icon-dbg.png"', script)
 
-    def test_arm64_missing_dependency_is_fetched_at_a_pinned_revision(self):
+    def test_optional_adreno_driver_is_disabled_without_fetching_unused_sources(self):
         script = BUILD_SCRIPT.read_text(encoding="utf-8")
-        self.assertIn('readonly ADRENOTOOLS_COMMIT="8fae8ce254dfc1344527e05301e43f37dea2df80"', script)
-        self.assertIn("https://github.com/bylaws/libadrenotools.git", script)
-        self.assertIn('git -C "$STK_ROOT/lib/libadrenotools" checkout --detach "$ADRENOTOOLS_COMMIT"', script)
+        self.assertNotIn("ADRENOTOOLS_COMMIT", script)
+        self.assertNotIn("git clone --no-checkout https://github.com/bylaws/libadrenotools.git", script)
+        extract = script.index('tar -xJf "$DOWNLOAD_DIR/dependencies-android-src.tar.xz"')
+        patch = script.index('prepare-upstream-android.py" --patch-sdl-vulkan')
+        self.assertGreater(patch, extract)
+        self.assertIn("SDL_androidvulkan.c", script[patch:patch + 300])
 
 
 if __name__ == "__main__":
