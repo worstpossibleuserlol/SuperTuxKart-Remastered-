@@ -343,6 +343,8 @@ def patch_mobile_quality_of_life(user_config_path: Path, race_setup_path: Path,
         '                UserConfigParams::m_num_laps = 8;\n'
         '                UserConfigParams::m_default_num_karts = 8;\n'
         '            }\n'
+        '            RaceManager::get()->setNumKarts(UserConfigParams::m_default_num_karts);\n'
+        '            RaceManager::get()->setNumLaps(UserConfigParams::m_num_laps);\n'
         '        }\n'
         '    }\n'
         '    else if (name == "telemetry")\n'
