@@ -41,6 +41,10 @@ This repository is the project integration and build layer. It fetches pinned up
 
 The visual target is a sleek, high-detail racing presentation inspired by premium racing games: convincing vehicle paint and glass, detailed road materials, rich scenery, natural sunlight, soft shadows, reflective wet surfaces and atmospheric weather. The kart-racing identity and original character designs stay recognizable. This is a visual direction, not a promise of console-level photorealism: the Android renderer must remain compatible with the Mali GPU, and desktop-only features such as NVIDIA DLSS are not assumed to be available.
 
+## gameplay and mobile features
+
+The Android build now includes Sprint, Standard and Endurance quick-race presets, an optional speed/FPS/race-time telemetry HUD, and a direct shortcut to the existing touch-control editor. The existing ghost-replay race and live time-difference display remain available for time trials. The graphics pipeline packages up to 2048 px source textures and selects a memory-tiered runtime texture limit; the Infinix Note Edge tier can use up to 2048 px textures with the existing PBR, lighting, shadow and reflection path. These improvements are build-integrated but still require physical-device validation for frame pacing, heat and stability.
+
 ## planned gameplay features
 
 Beyond the graphics work, the feature plan includes personal-best ghost laps, custom race settings, lightweight race replays with a free camera, a photo mode, and movable/resizable touch controls with controller support. These are planned additions, not features already present in the current baseline. The full scope and acceptance checks are in [the feature catalog](docs/FEATURE_CATALOG.md).
@@ -59,7 +63,7 @@ The performance goal is smooth 60 FPS where the device and scene allow it, with 
 
 ## build status
 
-The **Android APK** workflow builds an optimized ARM64 Android package from the pinned SuperTuxKart 1.5 source and matching official mobile assets. It uses a separate package ID, `org.supertuxkart.remastered`, so it does not replace the regular SuperTuxKart installation.
+The **Android APK** workflow builds an optimized ARM64 Android package from the pinned SuperTuxKart 1.5 source and matching official mobile assets, including the mobile race-tools and higher-resolution graphics integration. It uses a separate package ID, `org.supertuxkart.remastered`, so it does not replace the regular SuperTuxKart installation.
 
 - Push a build-related change to a configured branch to run CI.
 - Or open **Actions → Android APK → Run workflow**.

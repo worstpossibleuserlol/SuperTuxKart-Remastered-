@@ -200,8 +200,8 @@ def patch_android_visual_defaults(path: Path) -> None:
         "    const int system_ram_mb = SDL_GetSystemRAM();\n"
         "    const bool high_memory_device = system_ram_mb >= 6144;\n"
         "    const bool medium_memory_device = system_ram_mb >= 4096;\n"
-        "    UserConfigParams::m_max_texture_size = high_memory_device ? 1024 :\n"
-        "        (medium_memory_device ? 512 : 256);\n"
+        "    UserConfigParams::m_max_texture_size = high_memory_device ? 2048 :\n"
+        "        (medium_memory_device ? 1024 : 512);\n"
         "    UserConfigParams::m_high_definition_textures = high_memory_device ? 1 : 0;\n"
         "    UserConfigParams::m_anisotropic = high_memory_device ? 16 :\n"
         "        (medium_memory_device ? 4 : 2);\n"
@@ -238,6 +238,180 @@ def patch_android_visual_defaults(path: Path) -> None:
     if "SDL_GetSystemRAM()" not in text or "high_memory_device" not in text:
         raise RuntimeError("Android memory-scaled visual defaults were not installed")
     path.write_text(text, encoding="utf-8")
+
+
+
+def patch_mobile_quality_of_life(user_config_path: Path, race_setup_path: Path,
+                                 race_setup_gui_path: Path, race_gui_path: Path) -> None:
+    """Integrate useful mobile race tools into the pinned upstream game.
+
+    Quick-race presets and the optional telemetry HUD are project additions.
+    Touch-layout editing and ghost replay reuse existing upstream STK systems.
+    Every edit is anchored and count-checked so an upstream source drift fails
+    the build instead of silently producing a partial feature set.
+    """
+    config = user_config_path.read_text(encoding="utf-8")
+    config_anchor = (
+        '    PARAM_PREFIX BoolUserConfigParam          m_random_player_pos\n'
+        '            PARAM_DEFAULT(  BoolUserConfigParam(false, "random-player-pos",\n'
+        '            &m_race_setup_group, "Randomize the position of the players at the start of a race. Doesn\\'t apply to story mode.") );\n'
+    )
+    config_addition = config_anchor + (
+        '    PARAM_PREFIX IntUserConfigParam           m_mobile_race_preset\n'
+        '            PARAM_DEFAULT( IntUserConfigParam(1, "mobile-race-preset",\n'
+        '            &m_race_setup_group, "Quick race preset: 0=sprint, 1=standard, 2=endurance.") );\n'
+        '    PARAM_PREFIX BoolUserConfigParam          m_mobile_telemetry\n'
+        '            PARAM_DEFAULT( BoolUserConfigParam(false, "mobile-telemetry",\n'
+        '            &m_race_setup_group, "Show the optional in-race speed, FPS and time HUD.") );\n'
+    )
+    if "m_mobile_race_preset" in config or "m_mobile_telemetry" in config:
+        raise RuntimeError("Mobile feature config parameters already exist; refusing duplicate insertion")
+    config = once(config, config_anchor, config_addition, "mobile race config parameters")
+    user_config_path.write_text(config, encoding="utf-8")
+
+    setup = race_setup_path.read_text(encoding="utf-8")
+    setup = once(
+        setup,
+        '#include "guiengine/widgets/dynamic_ribbon_widget.hpp"\n',
+        '#include "guiengine/widgets/dynamic_ribbon_widget.hpp"\n'
+        '#include "guiengine/widgets/check_box_widget.hpp"\n',
+        "race setup checkbox include",
+    )
+    setup = once(
+        setup,
+        '#include "states_screens/dialogs/ghost_replay_selection.hpp"\n',
+        '#include "states_screens/dialogs/ghost_replay_selection.hpp"\n'
+        '#include "states_screens/dialogs/multitouch_settings_dialog.hpp"\n',
+        "race setup touch settings dialog include",
+    )
+    init_anchor = (
+        '    DynamicRibbonWidget* w2 = getWidget<DynamicRibbonWidget>("gamemode");\n'
+        '    assert( w2 != NULL );\n'
+    )
+    init_addition = (
+        '    SpinnerWidget* race_preset = getWidget<SpinnerWidget>("racepreset");\n'
+        '    assert(race_preset != NULL);\n'
+        '    race_preset->clearLabels();\n'
+        '    race_preset->addLabel(_("Sprint (3 laps)"));\n'
+        '    race_preset->addLabel(_("Standard (4 laps)"));\n'
+        '    race_preset->addLabel(_("Endurance (8 laps)"));\n'
+        '    int preset_value = UserConfigParams::m_mobile_race_preset;\n'
+        '    if (preset_value < 0 || preset_value > 2)\n'
+        '    {\n'
+        '        preset_value = 1;\n'
+        '        UserConfigParams::m_mobile_race_preset = preset_value;\n'
+        '    }\n'
+        '    race_preset->setValue(preset_value);\n'
+        '\n'
+        '    CheckBoxWidget* telemetry = getWidget<CheckBoxWidget>("telemetry");\n'
+        '    assert(telemetry != NULL);\n'
+        '    telemetry->setState(UserConfigParams::m_mobile_telemetry);\n'
+        '\n'
+        + init_anchor
+    )
+    setup = once(setup, init_anchor, init_addition, "race setup preset initialization")
+
+    callback_anchor = '    else if (name == "gamemode")\n'
+    callback_addition = (
+        '    else if (name == "racepreset")\n'
+        '    {\n'
+        '        SpinnerWidget* preset = dynamic_cast<SpinnerWidget*>(widget);\n'
+        '        if (preset != NULL)\n'
+        '        {\n'
+        '            int value = preset->getValue();\n'
+        '            if (value < 0 || value > 2) value = 1;\n'
+        '            UserConfigParams::m_mobile_race_preset = value;\n'
+        '            if (value == 0)\n'
+        '            {\n'
+        '                UserConfigParams::m_num_laps = 3;\n'
+        '                UserConfigParams::m_default_num_karts = 4;\n'
+        '            }\n'
+        '            else if (value == 1)\n'
+        '            {\n'
+        '                UserConfigParams::m_num_laps = 4;\n'
+        '                UserConfigParams::m_default_num_karts = 4;\n'
+        '            }\n'
+        '            else\n'
+        '            {\n'
+        '                UserConfigParams::m_num_laps = 8;\n'
+        '                UserConfigParams::m_default_num_karts = 8;\n'
+        '            }\n'
+        '        }\n'
+        '    }\n'
+        '    else if (name == "telemetry")\n'
+        '    {\n'
+        '        CheckBoxWidget* telemetry = dynamic_cast<CheckBoxWidget*>(widget);\n'
+        '        if (telemetry != NULL)\n'
+        '            UserConfigParams::m_mobile_telemetry = telemetry->getState();\n'
+        '    }\n'
+        '    else if (name == "touchsetup")\n'
+        '    {\n'
+        '        new MultitouchSettingsDialog(0.8f, 0.9f);\n'
+        '    }\n'
+        + callback_anchor
+    )
+    setup = once(setup, callback_anchor, callback_addition, "race setup feature callbacks")
+    race_setup_path.write_text(setup, encoding="utf-8")
+
+    setup_xml = race_setup_gui_path.read_text(encoding="utf-8")
+    xml_anchor = '        <spacer height="2%" width="25"/>\n'
+    xml_addition = (
+        '        <box width="100%" proportion="2" padding="6" layout="vertical-row">\n'
+        '            <div width="100%" height="50%" layout="horizontal-row">\n'
+        '                <label width="32%" height="100%" text="Quick race" align="left"/>\n'
+        '                <spinner id="racepreset" width="68%" align="center"/>\n'
+        '            </div>\n'
+        '            <div width="100%" height="50%" layout="horizontal-row">\n'
+        '                <label width="32%" height="100%" text="Telemetry HUD" align="left"/>\n'
+        '                <checkbox id="telemetry" width="16%" align="center"/>\n'
+        '                <button id="touchsetup" width="52%" text="Touch controls..."/>\n'
+        '            </div>\n'
+        '        </box>\n'
+        + xml_anchor
+    )
+    setup_xml = once(setup_xml, xml_anchor, xml_addition, "race setup mobile controls layout")
+    race_setup_gui_path.write_text(setup_xml, encoding="utf-8")
+
+    race_gui = race_gui_path.read_text(encoding="utf-8")
+    race_gui = once(
+        race_gui,
+        '#include <limits>\n',
+        '#include <limits>\n#include <sstream>\n',
+        "race telemetry stream include",
+    )
+    telemetry_anchor = (
+        '    if (!m_is_tutorial)\n'
+        '        drawLap(kart, viewport, scaling);\n'
+        '    FontDrawer::endBatching();\n'
+    )
+    telemetry_addition = (
+        '    if (!m_is_tutorial)\n'
+        '        drawLap(kart, viewport, scaling);\n'
+        '\n'
+        '    if (UserConfigParams::m_mobile_telemetry)\n'
+        '    {\n'
+        '        std::ostringstream telemetry_stream;\n'
+        '        telemetry_stream << "SPD " << (int)kart->getSpeed()\n'
+        '            << " | FPS " << irr_driver->getVideoDriver()->getFPS()\n'
+        '            << " | " << StringUtils::timeToString(World::getWorld()->getTime());\n'
+        '        core::stringw telemetry_text(telemetry_stream.str().c_str());\n'
+        '        gui::ScalableFont* telemetry_font = GUIEngine::getFont();\n'
+        '        core::rect<s32> telemetry_pos(\n'
+        '            viewport.UpperLeftCorner.X + 12,\n'
+        '            viewport.UpperLeftCorner.Y + 12,\n'
+        '            viewport.LowerRightCorner.X - 12,\n'
+        '            viewport.UpperLeftCorner.Y + 40);\n'
+        '        telemetry_font->setScale(0.8f);\n'
+        '        telemetry_font->setBlackBorder(true);\n'
+        '        telemetry_font->draw(telemetry_text, telemetry_pos,\n'
+        '            video::SColor(255, 255, 255, 255), false, false, NULL, true);\n'
+        '        telemetry_font->setBlackBorder(false);\n'
+        '        telemetry_font->setScale(1.0f);\n'
+        '    }\n'
+        '    FontDrawer::endBatching();\n'
+    )
+    race_gui = once(race_gui, telemetry_anchor, telemetry_addition, "optional race telemetry HUD")
+    race_gui_path.write_text(race_gui, encoding="utf-8")
 
 def patch_android_vulkan_driver_probe(path: Path) -> None:
     """Provide the SDL driver-probe hook when optional custom-driver injection is disabled.
@@ -359,6 +533,12 @@ def prepare(upstream_root: Path, icon_source: Path) -> None:
     patch_make_deps(android_dir / "make_deps.sh")
     patch_graphical_restrictions(upstream_root / "data" / "graphical_restrictions.xml")
     patch_android_visual_defaults(upstream_root / "src" / "main_android.cpp")
+    patch_mobile_quality_of_life(
+        upstream_root / "src" / "config" / "user_config.hpp",
+        upstream_root / "src" / "states_screens" / "race_setup_screen.cpp",
+        upstream_root / "data" / "gui" / "screens" / "race_setup.stkgui",
+        upstream_root / "src" / "states_screens" / "race_gui.cpp",
+    )
     patch_asset_audio_conversion(android_dir / "generate_assets.sh")
     patch_android_vulkan_driver_probe(
         upstream_root / "lib" / "graphics_engine" / "src" / "ge_vulkan_features.cpp"

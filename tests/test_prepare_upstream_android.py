@@ -174,7 +174,8 @@ class PrepareAndroidTests(unittest.TestCase):
             self.assertIn("SDL_GetSystemRAM()", result)
             self.assertIn("system_ram_mb >= 6144", result)
             self.assertIn("system_ram_mb >= 4096", result)
-            self.assertIn("m_max_texture_size = high_memory_device ? 1024", result)
+            self.assertIn("m_max_texture_size = high_memory_device ? 2048", result)
+            self.assertIn("(medium_memory_device ? 1024 : 512)", result)
             self.assertIn("m_high_definition_textures = high_memory_device ? 1 : 0", result)
             self.assertIn("m_anisotropic = high_memory_device ? 16", result)
             self.assertIn("m_geometry_level = high_memory_device ? 4", result)
@@ -187,6 +188,55 @@ class PrepareAndroidTests(unittest.TestCase):
             self.assertIn("m_degraded_IBL = !high_memory_device", result)
             self.assertIn("m_ssr = high_memory_device", result)
             self.assertIn("m_multitouch_draw_gui = true", result)
+
+
+
+    def test_mobile_quality_of_life_patch_adds_presets_telemetry_and_touch_shortcut(self) -> None:
+        user_config = '''    PARAM_PREFIX BoolUserConfigParam          m_random_player_pos
+            PARAM_DEFAULT(  BoolUserConfigParam(false, "random-player-pos",
+            &m_race_setup_group, "Randomize the position of the players at the start of a race. Doesn't apply to story mode.") );
+    // ---- Wiimote data
+'''
+        race_setup = '''#include "guiengine/widgets/dynamic_ribbon_widget.hpp"
+#include "states_screens/dialogs/ghost_replay_selection.hpp"
+    DynamicRibbonWidget* w2 = getWidget<DynamicRibbonWidget>("gamemode");
+    assert( w2 != NULL );
+    else if (name == "gamemode")
+'''
+        race_setup_xml = '''        <spacer height="2%" width="25"/>
+'''
+        race_gui = '''#include <limits>
+    if (!m_is_tutorial)
+        drawLap(kart, viewport, scaling);
+    FontDrawer::endBatching();
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            paths = [
+                root / "user_config.hpp",
+                root / "race_setup_screen.cpp",
+                root / "race_setup.stkgui",
+                root / "race_gui.cpp",
+            ]
+            for path, content in zip(paths, (user_config, race_setup, race_setup_xml, race_gui)):
+                path.write_text(content, encoding="utf-8")
+            MODULE.patch_mobile_quality_of_life(*paths)
+            config_result = paths[0].read_text(encoding="utf-8")
+            setup_result = paths[1].read_text(encoding="utf-8")
+            xml_result = paths[2].read_text(encoding="utf-8")
+            gui_result = paths[3].read_text(encoding="utf-8")
+
+        self.assertIn('m_mobile_race_preset', config_result)
+        self.assertIn('m_mobile_telemetry', config_result)
+        self.assertIn('race_preset->addLabel(_("Sprint (3 laps)"))', setup_result)
+        self.assertIn('UserConfigParams::m_num_laps = 8', setup_result)
+        self.assertIn('new MultitouchSettingsDialog(0.8f, 0.9f)', setup_result)
+        self.assertIn('<spinner id="racepreset"', xml_result)
+        self.assertIn('<checkbox id="telemetry"', xml_result)
+        self.assertIn('<button id="touchsetup"', xml_result)
+        self.assertIn('UserConfigParams::m_mobile_telemetry', gui_result)
+        self.assertIn('getVideoDriver()->getFPS()', gui_result)
+        self.assertIn('StringUtils::timeToString(World::getWorld()->getTime())', gui_result)
 
     def test_sdl_patch_runs_after_dependency_sources_are_extracted(self) -> None:
         build_script = SCRIPT.parents[0] / "build-android.sh"

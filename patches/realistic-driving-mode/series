@@ -1,4 +1,0 @@
-# Ordered source patches against the pinned SuperTuxKart 1.5 revision.
-# The race-mode patch is intentionally held out of the baseline APK until
-# its full source-transform and native compile tests pass. This prevents
-# exposing a Realistic toggle before its physics implementation exists.

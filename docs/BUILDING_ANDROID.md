@@ -71,6 +71,8 @@ The generated APK and its SHA-256 checksum are placed in `dist/`.
 
 ## Build configuration
 
+The Android integration also adds persistent Sprint/Standard/Endurance quick-race presets, an opt-in speed/FPS/time telemetry HUD, and a direct touch-controls settings shortcut. STK's existing ghost-replay race and live time-difference display are retained; its existing seven-level graphics settings remain available.
+
 The current script builds:
 
 - ABI: `arm64-v8a` only.
@@ -78,7 +80,7 @@ The current script builds:
 - App label: `SuperTuxKart Remastered`.
 - Package ID: `org.supertuxkart.remastered`.
 - Game version and asset set: upstream `1.5`.
-- Texture processing: up to 1024 px in the initial baseline asset pass.
+- Texture processing: up to 2048 px in the initial baseline asset pass.
 
 The application ID is different from the upstream package ID so both apps can be installed side by side.
 
