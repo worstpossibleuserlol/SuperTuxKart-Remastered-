@@ -241,14 +241,14 @@ class PrepareAndroidTests(unittest.TestCase):
         self.assertIn('StringUtils::timeToString(World::getWorld()->getTime())', gui_result)
 
     def test_android_build_uses_2048px_texture_assets(self) -> None:
-        build_script = SCRIPT.parents[0] / 'build-android.sh'
+        build_script = SCRIPT.parents[1] / 'scripts' / 'build-android.sh'
         workflow = (SCRIPT.parents[1] / '.github' / 'workflows' / 'android-apk.yml').read_text(encoding='utf-8')
         build_content = build_script.read_text(encoding='utf-8')
         self.assertIn('TEXTURE_SIZE: "2048"', workflow)
         self.assertIn('export TEXTURE_SIZE="${TEXTURE_SIZE:-2048}"', build_content)
 
     def test_sdl_patch_runs_after_dependency_sources_are_extracted(self) -> None:
-        build_script = SCRIPT.parents[0] / "build-android.sh"
+        build_script = SCRIPT.parents[1] / "scripts" / "build-android.sh"
         content = build_script.read_text(encoding="utf-8")
         extract = content.index('tar -xJf "$DOWNLOAD_DIR/dependencies-android-src.tar.xz"')
         patch = content.index('prepare-upstream-android.py" --ensure-and-patch-sdl-vulkan')
