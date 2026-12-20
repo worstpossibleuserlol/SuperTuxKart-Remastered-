@@ -116,6 +116,16 @@ MAIN_ANDROID_FIXTURE = """void override_default_params_for_mobile()
 
 
 class PrepareAndroidTests(unittest.TestCase):
+    def test_high_memory_android_render_scale_keeps_gpu_headroom(self) -> None:
+        fixture = "UserConfigParams::m_scale_rtts_factor = 1.0f;"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "main_android.cpp"
+            path.write_text(fixture, encoding="utf-8")
+            MODULE.patch_android_render_scale(path)
+            result = path.read_text(encoding="utf-8")
+        self.assertIn("m_scale_rtts_factor = 0.9f", result)
+        self.assertNotIn("m_scale_rtts_factor = 1.0f", result)
+
     def test_android_mk_removes_missing_adreno_libraries(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "Android.mk"

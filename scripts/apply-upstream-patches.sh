@@ -110,5 +110,11 @@ if [[ -f "$UPSTREAM_ROOT/android/make.sh" ]]; then
   python3 "$OVERLAY_ROOT/scripts/prepare-upstream-android.py" "$UPSTREAM_ROOT" "$branding_icon"
 fi
 
+if [[ -f "$OVERLAY_ROOT/scripts/apply-mobile-feature-suite.py" ]]; then
+  command -v python3 >/dev/null 2>&1 || fail "python3 is required for the mobile feature suite"
+  log "Applying the Remastered mobile feature suite"
+  python3 "$OVERLAY_ROOT/scripts/apply-mobile-feature-suite.py" "$UPSTREAM_ROOT" "$OVERLAY_ROOT"
+fi
+
 git -C "$UPSTREAM_ROOT" diff --check || fail "Whitespace/conflict-marker check failed after applying overlays"
 log "Overlay complete: $patch_count patch(es) applied to $actual_commit"

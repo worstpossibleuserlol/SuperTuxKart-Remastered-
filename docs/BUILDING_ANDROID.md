@@ -1,6 +1,6 @@
 # Android build guide
 
-This project builds a separate ARM64 Android package from the upstream SuperTuxKart 1.5 source. The current pipeline is a **baseline build**, not the finished graphics remaster.
+This project builds a separate ARM64 Android package from pinned upstream SuperTuxKart 1.5 source. The Android overlay includes quick-race presets, touch-editor discoverability, replay best-time defaults and an FPS-derived frame-time estimate; it is still not the finished full asset remaster.
 
 ## GitHub Actions
 
@@ -78,7 +78,7 @@ The current script builds:
 - App label: `SuperTuxKart Remastered`.
 - Package ID: `org.supertuxkart.remastered`.
 - Game version and asset set: upstream `1.5`.
-- Texture processing: up to 1024 px in the initial baseline asset pass.
+- Texture processing: up to 2048 px source textures; runtime texture limits remain device-aware.
 
 The application ID is different from the upstream package ID so both apps can be installed side by side.
 

@@ -239,6 +239,20 @@ def patch_android_visual_defaults(path: Path) -> None:
         raise RuntimeError("Android memory-scaled visual defaults were not installed")
     path.write_text(text, encoding="utf-8")
 
+def patch_android_render_scale(path: Path) -> None:
+    """Keep a small render-scale headroom reserve on high-memory Android phones."""
+    text = path.read_text(encoding="utf-8")
+    old = "        UserConfigParams::m_scale_rtts_factor = 1.0f;"
+    new = (
+        "        // Keep GPU headroom for sustained mobile race frame pacing.\\n"
+        "        UserConfigParams::m_scale_rtts_factor = 0.9f;"
+    )
+    if text.count(old) != 1:
+        raise RuntimeError(
+            "Unexpected Android 8 GB render-scale block; refusing an unsafe edit"
+        )
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
 def patch_android_vulkan_driver_probe(path: Path) -> None:
     """Provide the SDL driver-probe hook when optional custom-driver injection is disabled.
 
@@ -359,6 +373,7 @@ def prepare(upstream_root: Path, icon_source: Path) -> None:
     patch_make_deps(android_dir / "make_deps.sh")
     patch_graphical_restrictions(upstream_root / "data" / "graphical_restrictions.xml")
     patch_android_visual_defaults(upstream_root / "src" / "main_android.cpp")
+    patch_android_render_scale(upstream_root / "src" / "main_android.cpp")
     patch_asset_audio_conversion(android_dir / "generate_assets.sh")
     patch_android_vulkan_driver_probe(
         upstream_root / "lib" / "graphics_engine" / "src" / "ge_vulkan_features.cpp"

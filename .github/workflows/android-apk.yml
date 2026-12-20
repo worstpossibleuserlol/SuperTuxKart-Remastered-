@@ -90,12 +90,14 @@ jobs:
           bash tests/test_apply_upstream_patches.sh
           c++ -std=c++17 -Wall -Wextra -Werror -I patches/realistic-driving-mode/include tests/realistic_mode_config_test.cpp -o "$RUNNER_TEMP/realistic-mode-config-test"
           "$RUNNER_TEMP/realistic-mode-config-test"
+          c++ -std=c++17 -Wall -Wextra -Werror -I patches/realistic-driving-mode/include tests/mobile_feature_presets_test.cpp -o "$RUNNER_TEMP/mobile-feature-presets-test"
+          "$RUNNER_TEMP/mobile-feature-presets-test"
           bash -n scripts/build-android.sh scripts/apply-upstream-patches.sh
 
       - name: Build APK
         env:
           STK_UPSTREAM_TAG: "1.5"
-          TEXTURE_SIZE: "1024"
+          TEXTURE_SIZE: "2048"
         run: bash scripts/build-android.sh
 
       - name: Upload Android APK and checksum

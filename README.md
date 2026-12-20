@@ -41,6 +41,10 @@ This repository is the project integration and build layer. It fetches pinned up
 
 The visual target is a sleek, high-detail racing presentation inspired by premium racing games: convincing vehicle paint and glass, detailed road materials, rich scenery, natural sunlight, soft shadows, reflective wet surfaces and atmospheric weather. The kart-racing identity and original character designs stay recognizable. This is a visual direction, not a promise of console-level photorealism: the Android renderer must remain compatible with the Mali GPU, and desktop-only features such as NVIDIA DLSS are not assumed to be available.
 
+## mobile feature suite
+
+The Android source overlay adds three quick-race presets (Sprint, Classic and Endurance), exposes the existing touch tuning dialog as **Touch Control Editor**, enables best-time filtering by default in ghost replay browsing, and extends the optional FPS overlay with an estimated milliseconds-per-frame readout. The Android asset build now retains 2048px source textures, while runtime limits and a slightly reduced render scale preserve device-aware performance. These changes reuse existing SuperTuxKart systems; they do not claim draggable touch-button placement, GPU hardware frame-time capture, or a new physics solver.
+
 ## planned gameplay features
 
 Beyond the graphics work, the feature plan includes personal-best ghost laps, custom race settings, lightweight race replays with a free camera, a photo mode, and movable/resizable touch controls with controller support. These are planned additions, not features already present in the current baseline. The full scope and acceptance checks are in [the feature catalog](docs/FEATURE_CATALOG.md).
