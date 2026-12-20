@@ -244,7 +244,7 @@ def patch_android_render_scale(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     old = "        UserConfigParams::m_scale_rtts_factor = 1.0f;"
     new = (
-        "        // Keep GPU headroom for sustained mobile race frame pacing.\\n"
+        "        // Keep GPU headroom for sustained mobile race frame pacing.\n"
         "        UserConfigParams::m_scale_rtts_factor = 0.9f;"
     )
     if text.count(old) != 1:
