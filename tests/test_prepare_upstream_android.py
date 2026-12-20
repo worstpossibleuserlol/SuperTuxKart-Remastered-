@@ -230,6 +230,8 @@ class PrepareAndroidTests(unittest.TestCase):
         self.assertIn('m_mobile_telemetry', config_result)
         self.assertIn('race_preset->addLabel(_("Sprint (3 laps)"))', setup_result)
         self.assertIn('UserConfigParams::m_num_laps = 8', setup_result)
+        self.assertIn('RaceManager::get()->setNumKarts(UserConfigParams::m_default_num_karts)', setup_result)
+        self.assertIn('RaceManager::get()->setNumLaps(UserConfigParams::m_num_laps)', setup_result)
         self.assertIn('new MultitouchSettingsDialog(0.8f, 0.9f)', setup_result)
         self.assertIn('<spinner id="racepreset"', xml_result)
         self.assertIn('<checkbox id="telemetry"', xml_result)
@@ -238,7 +240,14 @@ class PrepareAndroidTests(unittest.TestCase):
         self.assertIn('getVideoDriver()->getFPS()', gui_result)
         self.assertIn('StringUtils::timeToString(World::getWorld()->getTime())', gui_result)
 
-    def test_sdl_patch_runs_after_dependency_sources_are_extracted(self) -> None:
+    def test_android_build_uses_2048px_texture_assets(self) -> None:
+        build_script = SCRIPT.parents[0] / 'build-android.sh'
+        workflow = (SCRIPT.parents[1] / '.github' / 'workflows' / 'android-apk.yml').read_text(encoding='utf-8')
+        build_content = build_script.read_text(encoding='utf-8')
+        self.assertIn('TEXTURE_SIZE: "2048"', workflow)
+        self.assertIn('export TEXTURE_SIZE="${TEXTURE_SIZE:-2048}"', build_content)
+
+    def test_sdl_patch_runs_after_dependency_sources_are_extracted(self) -> None
         build_script = SCRIPT.parents[0] / "build-android.sh"
         content = build_script.read_text(encoding="utf-8")
         extract = content.index('tar -xJf "$DOWNLOAD_DIR/dependencies-android-src.tar.xz"')
