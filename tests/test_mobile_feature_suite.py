@@ -26,6 +26,8 @@ class MobileFeaturePatchTests(unittest.TestCase):
         self.assertIn("Sprint (3 laps, 4 karts)", result)
         self.assertIn("Classic (4 laps, 8 karts)", result)
         self.assertIn("Endurance (8 laps, 12 karts)", result)
+        self.assertIn('race_preset->addLabel(_("Custom"))', result)
+        self.assertIn("race_preset->setValue(3)", result)
         self.assertIn('else if (name == "racepreset")', result)
         self.assertIn("preset.total_karts", result)
 

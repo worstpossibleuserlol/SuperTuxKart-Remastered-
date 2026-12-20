@@ -48,6 +48,7 @@ def patch_race_setup(text: str) -> str:
         '    race_preset->addLabel(_("Sprint (3 laps, 4 karts)"));\n'
         '    race_preset->addLabel(_("Classic (4 laps, 8 karts)"));\n'
         '    race_preset->addLabel(_("Endurance (8 laps, 12 karts)"));\n'
+        '    race_preset->addLabel(_("Custom"));\n'
         '    const unsigned int normal_race_karts =\n'
         '        UserConfigParams::m_num_karts_per_gamemode[\n'
         '            static_cast<unsigned int>(RaceManager::MINOR_MODE_NORMAL_RACE)];\n'
@@ -56,7 +57,7 @@ def patch_race_setup(text: str) -> str:
         '    if (selected_preset >= 0)\n'
         '        race_preset->setValue(selected_preset);\n'
         '    else\n'
-        '        race_preset->setCustomText(_("Custom"));\n\n'
+        '        race_preset->setValue(3);\n\n'
         '    DynamicRibbonWidget* w2 = getWidget<DynamicRibbonWidget>("gamemode");\n',
         "quick-race preset initialization",
     )
@@ -170,7 +171,7 @@ def patch_race_setup_xml(text: str) -> str:
         '        <spacer height="1%" width="25"/>\n'
         '        <div width="100%" height="fit" layout="horizontal-row">\n'
         '            <label width="42%" height="100%" I18N="In race setup" text="Quick race preset" align="left"/>\n'
-        '            <spinner id="racepreset" width="58%" min_value="0" max_value="2" align="center"/>\n'
+        '            <spinner id="racepreset" width="58%" min_value="0" max_value="3" align="center"/>\n'
         '        </div>\n'
         '        <spacer height="1%" width="25"/>\n\n'
         '        <tiny-header width="100%" text="Select a game mode"',
