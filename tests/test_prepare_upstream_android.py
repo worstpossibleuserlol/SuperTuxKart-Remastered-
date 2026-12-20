@@ -247,7 +247,7 @@ class PrepareAndroidTests(unittest.TestCase):
         self.assertIn('TEXTURE_SIZE: "2048"', workflow)
         self.assertIn('export TEXTURE_SIZE="${TEXTURE_SIZE:-2048}"', build_content)
 
-    def test_sdl_patch_runs_after_dependency_sources_are_extracted(self) -> None
+    def test_sdl_patch_runs_after_dependency_sources_are_extracted(self) -> None:
         build_script = SCRIPT.parents[0] / "build-android.sh"
         content = build_script.read_text(encoding="utf-8")
         extract = content.index('tar -xJf "$DOWNLOAD_DIR/dependencies-android-src.tar.xz"')
