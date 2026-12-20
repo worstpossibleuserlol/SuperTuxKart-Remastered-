@@ -250,12 +250,19 @@ def patch_mobile_quality_of_life(user_config_path: Path, race_setup_path: Path,
     Every edit is anchored and count-checked so an upstream source drift fails
     the build instead of silently producing a partial feature set.
     """
+    def once(source: str, old_text: str, new_text: str, description: str) -> str:
+        count = source.count(old_text)
+        if count != 1:
+            raise RuntimeError(
+                f"Expected exactly one anchor for {description}; found {count}"
+            )
+        return source.replace(old_text, new_text, 1)
+
     config = user_config_path.read_text(encoding="utf-8")
-    config_anchor = (
-        '    PARAM_PREFIX BoolUserConfigParam          m_random_player_pos\n'
-        '            PARAM_DEFAULT(  BoolUserConfigParam(false, "random-player-pos",\n'
-        '            &m_race_setup_group, "Randomize the position of the players at the start of a race. Doesn\\'t apply to story mode.") );\n'
-    )
+    config_anchor = """    PARAM_PREFIX BoolUserConfigParam          m_random_player_pos
+            PARAM_DEFAULT(  BoolUserConfigParam(false, "random-player-pos",
+            &m_race_setup_group, "Randomize the position of the players at the start of a race. Doesn't apply to story mode.") );
+"""
     config_addition = config_anchor + (
         '    PARAM_PREFIX IntUserConfigParam           m_mobile_race_preset\n'
         '            PARAM_DEFAULT( IntUserConfigParam(1, "mobile-race-preset",\n'
